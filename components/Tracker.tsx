@@ -106,7 +106,7 @@ export function Tracker() {
         <button
           type="button"
           onClick={() => newJob()}
-          className="mt-5 flex h-9 items-center gap-2 rounded-lg bg-surface-2/70 px-2.5 text-[13px] font-medium text-fg transition-colors hover:bg-surface-2"
+          className="mt-5 flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 shadow-sm text-[13px] font-medium text-fg transition-colors hover:border-line-strong"
         >
           <Plus className="size-4" />
           New job
@@ -206,7 +206,7 @@ export function Tracker() {
       {/* Phone bottom bar */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
         <div className="mx-auto flex h-16 max-w-md items-center justify-around px-4">
           <TabButton icon={<HomeIcon className="size-5" />} label="Home" active={view === "home"} onClick={() => setView("home")} />
@@ -215,7 +215,7 @@ export function Tracker() {
             type="button"
             onClick={() => newJob(view === "board" ? tab : "saved")}
             aria-label="New job"
-            className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-black/40 active:scale-95"
+            className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-black/20 active:scale-95"
           >
             <Plus className="size-5" />
           </button>
@@ -272,7 +272,7 @@ function NavItem({ icon, label, active, onClick, count, disabled }: { icon: Reac
       aria-current={active ? "page" : undefined}
       className={cx(
         "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors disabled:opacity-40",
-        active ? "bg-surface-2/70 font-medium text-fg" : "text-muted hover:bg-surface-2/40 hover:text-fg",
+        active ? "bg-panel font-medium text-fg shadow-sm ring-1 ring-line" : "text-muted hover:bg-black/[0.035] hover:text-fg",
       )}
     >
       <span className={active ? "text-fg" : "text-subtle"}>{icon}</span>

@@ -90,7 +90,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
               className={cx(
                 "w-full flex-col md:flex md:w-[272px] md:shrink-0 md:rounded-xl md:border md:p-2 md:transition-colors lg:w-auto lg:min-w-[220px] lg:flex-1",
                 status === activeTab ? "flex" : "hidden",
-                isTarget ? "md:border-line-strong md:bg-white/[0.035]" : "md:border-transparent md:bg-white/[0.012]",
+                isTarget ? "md:border-line-strong md:bg-surface-2" : "md:border-transparent md:bg-surface-2/70",
               )}
             >
               <header className="hidden items-center gap-2 px-1.5 pb-3 pt-1 md:flex">

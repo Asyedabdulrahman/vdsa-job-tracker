@@ -39,8 +39,8 @@ export const JobCard = memo(function JobCard({ job, today, dragging, onOpen, onS
       aria-label={`${job.company}${job.role ? `, ${job.role}` : ""}`}
       className={cx(
         "group relative cursor-pointer rounded-xl border bg-surface p-3.5 text-left outline-none",
-        "shadow-[0_1px_0_rgba(255,255,255,0.03)_inset,0_8px_24px_-12px_rgba(0,0,0,0.6)] transition-[border-color,background,opacity]",
-        due ? "border-rose-500/35 hover:border-rose-500/60" : "border-line hover:border-line-strong",
+        "shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow,opacity] hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.12)]",
+        due ? "border-rose-300 hover:border-rose-400" : "border-line hover:border-line-strong",
         "focus-visible:ring-2 focus-visible:ring-fg/15 md:cursor-grab md:active:cursor-grabbing",
         dragging && "opacity-40",
       )}
