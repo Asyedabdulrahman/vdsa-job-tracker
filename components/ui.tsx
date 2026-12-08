@@ -171,7 +171,7 @@ export function Sheet({
         <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden" aria-hidden />
         <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-3 pb-3 md:pt-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="truncate font-serif text-[26px] leading-tight tracking-tight">
+            <h2 id={titleId} className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em]">
               {title}
             </h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}

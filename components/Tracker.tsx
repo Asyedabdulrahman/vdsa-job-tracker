@@ -158,7 +158,7 @@ export function Tracker() {
           ) : (
             <section className="flex flex-1 flex-col px-5 pt-6 md:px-10 md:pt-9">
               <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-                <h1 className="font-serif text-[40px] leading-none tracking-tight">Board</h1>
+                <h1 className="text-[32px] font-semibold leading-none tracking-[-0.03em]">Board</h1>
                 <div className="relative w-full sm:w-72">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
                   <input
@@ -257,8 +257,8 @@ export function Tracker() {
 function Brand() {
   return (
     <div className="flex items-center gap-2 px-1.5">
-      <span aria-hidden className="font-serif text-[17px] italic tracking-[-0.12em] text-fg">{"///"}</span>
-      <span className="font-serif text-[19px] leading-none tracking-tight">VDSA Jobs</span>
+      <span aria-hidden className="text-[15px] font-bold tracking-[-0.15em] text-fg">{"///"}</span>
+      <span className="text-[16px] font-semibold leading-none tracking-[-0.02em]">VDSA Jobs</span>
     </div>
   );
 }
@@ -355,7 +355,7 @@ function HomeView({
   return (
     <section className="mx-auto w-full max-w-3xl px-5 pt-8 md:px-10 md:pt-12">
       <p className="text-[12px] text-muted">Vanakkam DSA</p>
-      <h1 className="mt-1.5 font-serif text-[40px] leading-[1.05] tracking-tight md:text-[44px]">{greeting}</h1>
+      <h1 className="mt-1.5 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px]">{greeting}</h1>
       <p className="mt-3 text-[15px] leading-6 text-muted">{summary}</p>
 
       {jobs.length === 0 ? (
@@ -392,7 +392,7 @@ function HomeView({
                   <StatusDot status={s} />
                   {STATUS_LABEL[s]}
                 </span>
-                <span className="font-serif text-[30px] leading-none tabular-nums">{counts[s]}</span>
+                <span className="text-[26px] font-semibold leading-none tracking-tight tabular-nums">{counts[s]}</span>
               </button>
             ))}
           </div>

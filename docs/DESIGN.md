@@ -4,7 +4,7 @@ Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
 > **v3 (current):** light gray and white, same layout as the v2 Conhigh-style shell. Light gray
 > frame and side menu (`#f0f0ee`), white main panel and cards, gray columns (`#f4f4f2`), near-black
-> text and primary buttons (`#18181b`), Instrument Serif headlines over Geist UI text. Colour only for
+> text and primary buttons (`#18181b`), Geist throughout, semibold for headlines. Colour only for
 > status dots and the follow-up badge/border. Desktop: side menu + panel. Phone: bottom bar
 > (Home · Board · + · Paste). Screens: Home and Board.
 
