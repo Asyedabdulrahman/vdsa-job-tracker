@@ -1,0 +1,78 @@
+# VDSA Job Tracker — UI design
+
+Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
+
+## Principles
+
+- **Quiet by default.** Neutral greys, one ink colour for primary actions, colour only where it
+  carries meaning (status dots, the follow-up badge, duplicate/warning chips).
+- **Phone first.** Most of the 1,300 members open this from a WhatsApp link on a phone, so every
+  flow works one-handed at 375px: big tap targets (≥ 40px), bottom sheets, native selects/date pickers.
+- **Paste, don't type.** The fastest path in is pasting a post. Manual entry is always one tap away.
+
+## Tokens
+
+| Token          | Light     | Dark      | Use                          |
+| -------------- | --------- | --------- | ---------------------------- |
+| `bg`           | `#fafafa` | `#09090b` | App background               |
+| `surface`      | `#ffffff` | `#131316` | Cards, sheets, inputs        |
+| `surface-2`    | `#f4f4f5` | `#1c1c20` | Columns, tabs, subtle fills  |
+| `line`         | `#e4e4e7` | `#27272a` | Hairline borders             |
+| `fg`           | `#18181b` | `#fafafa` | Text                         |
+| `muted`        | `#71717a` | `#a1a1aa` | Secondary text               |
+| `accent`       | `#18181b` | `#fafafa` | Primary buttons (ink)        |
+
+Status dots: Saved `zinc-400`, Applied `sky-500`, Interviewing `violet-500`, Offer `emerald-500`,
+Closed `rose-400`. Follow-up due: amber chip. Type: Geist, 13–15px body, 600 weight for company names.
+Radius: 12px cards, 16px sheets, full pills for chips.
+
+## Layout
+
+**Mobile (< 768px)**
+
+```
+┌──────────────────────────────┐
+│ ▣ VDSA Jobs     ⤓  Paste  ＋ │  sticky header
+│ [🔍 Search company, role… ] │
+│ (Saved 4)(Applied 2)(Interv…│  scrollable status tabs with counts
+├──────────────────────────────┤
+│ ┌──────────────────────────┐ │
+│ │ Qualcomm               ↗ │ │  card: company, role, meta row,
+│ │ XR Software Engineer     │ │  badges, status pill (native select)
+│ │ Bengaluru · 3–5 yrs      │ │
+│ │ [Follow-up due]  ● Saved▾│ │
+│ └──────────────────────────┘ │
+└──────────────────────────────┘
+```
+
+Sheets slide up from the bottom (max 92dvh) with a sticky action footer.
+
+**Desktop (≥ 768px)**: one header row (brand · search · Export · Paste posts · New job), then five
+columns side by side. Cards drag between and within columns; a 2px ink line shows the drop slot.
+Sheets become a 480px drawer from the right.
+
+## Flows
+
+1. **First visit** — the board is replaced by a welcome panel: *Paste job posts* (primary),
+   *Add manually*, *Try a sample*. "Your data stays on this device."
+2. **Paste posts** — textarea on top, live preview below. Each parsed job is a row with a checkbox,
+   company (inline input if missing), role, location, link host and chips: *Duplicate*, *No link*,
+   *Company needed*. Duplicates start unchecked. Footer: **Add N to Saved**.
+   Accepts WhatsApp key/value posts, emoji-labelled posts, “X is hiring Y in Z” sentences,
+   `Company | Role | City` lines, multi-role posts (one card per role) and bare lists of links.
+3. **Edit** — tap a card. Sections: Job · Application · Details. Changing status to Applied fills
+   *Applied on* with today. Delete is two-step (*Delete* → *Confirm delete*), then a toast offers
+   **Undo** for 6s.
+4. **Search** filters all columns by company, role or location; counts follow the filter.
+5. **Export** downloads a CSV of every job (formula-injection safe).
+
+## Empty states
+
+| Column       | Copy                                                          |
+| ------------ | ------------------------------------------------------------- |
+| Saved        | Jobs you want to apply to land here.                          |
+| Applied      | Move a job here once you've applied — we'll stamp the date.   |
+| Interviewing | Track interview rounds here.                                  |
+| Offer        | Fingers crossed. Offers show up here.                         |
+| Closed       | Rejected, withdrawn or expired.                               |
+| (search)     | No matches in this column.                                    |
