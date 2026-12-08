@@ -146,7 +146,7 @@ function EditForm({ target, onClose, onSave, onDelete }: Props & { target: EditT
       )}
 
       {/* Sticky action bar at the bottom of the sheet. */}
-      <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-line bg-surface px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-line bg-panel px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {target.mode === "edit" &&
           (confirmDelete ? (
             <Button variant="danger" onClick={() => onDelete(target.job)}>
