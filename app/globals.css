@@ -1,37 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --surface-2: #f4f4f5;
-  --line: #e4e4e7;
-  --line-strong: #d4d4d8;
-  --fg: #18181b;
-  --muted: #71717a;
-  --subtle: #a1a1aa;
-  --accent: #18181b;
-  --accent-fg: #ffffff;
+  color-scheme: dark;
+  --bg: #0b0b0a;          /* app chrome + sidebar */
+  --panel: #171717;       /* main raised panel */
+  --surface: #1e1e1e;     /* cards, inputs */
+  --surface-2: #262626;   /* hover, chips, segmented track */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --fg: #ededed;
+  --muted: #9a9a9a;
+  --subtle: #6b6b6b;
+  --accent: #f4f4f4;      /* white primary button */
+  --accent-fg: #0b0b0a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #09090b;
-    --surface: #131316;
-    --surface-2: #1b1b1f;
-    --line: #27272a;
-    --line-strong: #3f3f46;
-    --fg: #fafafa;
-    --muted: #a1a1aa;
-    --subtle: #71717a;
-    --accent: #fafafa;
-    --accent-fg: #09090b;
-  }
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --color-bg: var(--bg);
+  --color-panel: var(--panel);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
@@ -43,6 +31,7 @@
   --color-accent-fg: var(--accent-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
 
   --animate-sheet-up: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-sheet-left: sheet-left 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -94,4 +83,11 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* The raised main panel, with a faint cool glow at the top like a lit surface. */
+.panel-glow {
+  background:
+    radial-gradient(120% 60% at 30% -10%, rgba(120, 140, 170, 0.10), transparent 60%),
+    var(--panel);
 }

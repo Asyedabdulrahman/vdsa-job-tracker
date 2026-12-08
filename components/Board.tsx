@@ -74,7 +74,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
   const onStatusChange = useCallback((job: Job, status: Status) => onMove(job, status, "top"), [onMove]);
 
   return (
-    <div className="scroll-thin flex gap-4 md:-mx-6 md:overflow-x-auto md:px-6 md:pb-4">
+    <div className="scroll-thin flex gap-3 md:-mx-10 md:overflow-x-auto md:px-10 md:pb-6">
         {STATUSES.map((status) => {
           const jobs = columns[status];
           const isTarget = target?.status === status;
@@ -88,15 +88,15 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
               }}
               onDrop={(e) => onColumnDrop(e, status)}
               className={cx(
-                "w-full flex-col md:flex md:w-[280px] md:shrink-0 md:rounded-2xl md:p-2 md:transition-colors lg:w-auto lg:min-w-[240px] lg:flex-1",
+                "w-full flex-col md:flex md:w-[272px] md:shrink-0 md:rounded-xl md:border md:p-2 md:transition-colors lg:w-auto lg:min-w-[220px] lg:flex-1",
                 status === activeTab ? "flex" : "hidden",
-                isTarget ? "md:bg-surface-2 md:ring-1 md:ring-line-strong" : "md:bg-surface-2/60",
+                isTarget ? "md:border-line-strong md:bg-white/[0.035]" : "md:border-transparent md:bg-white/[0.012]",
               )}
             >
-              <header className="hidden items-center gap-2 px-2 pb-2.5 pt-1.5 md:flex">
+              <header className="hidden items-center gap-2 px-1.5 pb-3 pt-1 md:flex">
                 <StatusDot status={status} />
                 <h2 className="text-[13px] font-semibold tracking-tight">{STATUS_LABEL[status]}</h2>
-                <span className="rounded-full bg-surface px-1.5 text-xs font-medium tabular-nums text-muted">{jobs.length}</span>
+                <span className="text-xs tabular-nums text-subtle">{jobs.length}</span>
               </header>
 
               <div className="flex min-h-24 flex-col gap-2.5 md:gap-2">
@@ -119,7 +119,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
                   <div
                     className={cx(
                       "flex flex-1 items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center text-[13px] leading-5 text-muted",
-                      isTarget ? "border-fg/40 text-fg" : "border-line-strong/70",
+                      isTarget ? "border-fg/40 text-fg" : "border-line",
                     )}
                   >
                     {isTarget ? "Drop here" : searching ? "No matches in this column." : EMPTY_COPY[status]}
@@ -144,26 +144,27 @@ export function StatusTabs({
   onChange: (s: Status) => void;
 }) {
   return (
-    <nav aria-label="Columns" className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 md:hidden">
-      {STATUSES.map((s) => {
-        const on = s === active;
-        return (
-          <button
-            key={s}
-            type="button"
-            onClick={() => onChange(s)}
-            aria-pressed={on}
-            className={cx(
-              "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
-              on ? "border-fg bg-fg text-bg" : "border-line bg-surface text-muted",
-            )}
-          >
-            <StatusDot status={s} />
-            {STATUS_LABEL[s]}
-            <span className={cx("tabular-nums", on ? "opacity-60" : "text-subtle")}>{counts[s]}</span>
-          </button>
-        );
-      })}
+    <nav aria-label="Columns" className="no-scrollbar -mx-5 overflow-x-auto px-5 md:hidden">
+      <div className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/50 p-0.5">
+        {STATUSES.map((s) => {
+          const on = s === active;
+          return (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onChange(s)}
+              aria-pressed={on}
+              className={cx(
+                "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors",
+                on ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg",
+              )}
+            >
+              {STATUS_LABEL[s]}
+              <span className={cx("tabular-nums text-[12px]", on ? "opacity-50" : "text-subtle")}>{counts[s]}</span>
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }

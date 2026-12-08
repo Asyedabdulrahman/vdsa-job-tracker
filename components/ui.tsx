@@ -15,7 +15,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-accent text-accent-fg hover:opacity-90 shadow-sm",
-  secondary: "bg-surface text-fg border border-line hover:bg-surface-2",
+  secondary: "bg-surface-2/60 text-fg border border-line hover:bg-surface-2",
   ghost: "text-muted hover:text-fg hover:bg-surface-2",
   danger: "bg-rose-600 text-white hover:bg-rose-700",
 };
@@ -162,8 +162,8 @@ export function Sheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cx(
-          "absolute flex flex-col bg-surface shadow-2xl outline-none",
-          "inset-x-0 bottom-0 max-h-[92dvh] animate-sheet-up rounded-t-2xl",
+          "absolute flex flex-col border-line bg-panel shadow-2xl shadow-black outline-none",
+          "inset-x-0 bottom-0 max-h-[92dvh] animate-sheet-up rounded-t-2xl border-t",
           "md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:animate-sheet-left md:rounded-none md:border-l md:border-line",
           wide ? "md:w-[560px]" : "md:w-[480px]",
         )}
@@ -171,7 +171,7 @@ export function Sheet({
         <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden" aria-hidden />
         <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-3 pb-3 md:pt-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="truncate text-[17px] font-semibold tracking-tight">
+            <h2 id={titleId} className="truncate font-serif text-[26px] leading-tight tracking-tight">
               {title}
             </h2>
             {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
