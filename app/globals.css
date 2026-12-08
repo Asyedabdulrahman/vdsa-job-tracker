@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --bg: #0b0b0a;          /* app chrome + sidebar */
-  --panel: #171717;       /* main raised panel */
-  --surface: #1e1e1e;     /* cards, inputs */
-  --surface-2: #262626;   /* hover, chips, segmented track */
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --fg: #ededed;
-  --muted: #9a9a9a;
-  --subtle: #6b6b6b;
-  --accent: #f4f4f4;      /* white primary button */
-  --accent-fg: #0b0b0a;
+  color-scheme: light;
+  --bg: #f0f0ee;          /* light gray frame + side menu */
+  --panel: #ffffff;       /* white main panel */
+  --surface: #ffffff;     /* cards, inputs */
+  --surface-2: #f4f4f2;   /* columns, chips, segmented track */
+  --line: #e6e6e3;
+  --line-strong: #d4d4d0;
+  --fg: #18181b;
+  --muted: #5f5f66;
+  --subtle: #76767e;
+  --accent: #18181b;      /* near-black primary button */
+  --accent-fg: #ffffff;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -85,9 +85,7 @@ body {
   display: none;
 }
 
-/* The raised main panel, with a faint cool glow at the top like a lit surface. */
+/* The main panel: white, with the faintest gray wash at the top. */
 .panel-glow {
-  background:
-    radial-gradient(120% 60% at 30% -10%, rgba(120, 140, 170, 0.10), transparent 60%),
-    var(--panel);
+  background: linear-gradient(180deg, #fafaf9 0, var(--panel) 220px);
 }

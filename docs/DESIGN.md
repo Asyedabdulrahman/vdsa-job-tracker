@@ -2,12 +2,11 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v2 (current):** dark, monochrome theme modelled on the team's Conhigh app — near-black chrome
-> (`#0b0b0a`), a raised panel (`#171717`) with a faint top glow, Instrument Serif headlines over Geist
-> UI text, a white primary button, a segmented switcher, colour only for status dots and the red
-> follow-up border. Desktop: side menu + panel. Phone: top brand row, bottom bar (Home · Board · + ·
-> Paste). Screens: Home ("Good morning." + counts + follow-ups + recent) and Board. The v1 notes
-> below still describe flows and empty states; its light palette is superseded.
+> **v3 (current):** light gray and white, same layout as the v2 Conhigh-style shell. Light gray
+> frame and side menu (`#f0f0ee`), white main panel and cards, gray columns (`#f4f4f2`), near-black
+> text and primary buttons (`#18181b`), Instrument Serif headlines over Geist UI text. Colour only for
+> status dots and the follow-up badge/border. Desktop: side menu + panel. Phone: bottom bar
+> (Home · Board · + · Paste). Screens: Home and Board.
 
 ## Principles
 
