@@ -23,7 +23,10 @@ npm run typecheck
 | `lib/parser.ts`      | Job-post parser and duplicate detection                                    |
 | `lib/jobs.ts`        | Domain rules: applied-date stamping, follow-up due, search, safe links     |
 | `lib/csv.ts`         | CSV export with formula-injection guard                                    |
-| `components/`        | `Tracker` (shell), `Board`, `JobCard`, `EditSheet`, `ImportSheet`, `ui`    |
+| `lib/feed.ts`        | Shared job feed: `FeedRepository`, sample posts, date filters, "time ago"  |
+| `lib/useFeed.ts`     | React hook over the feed, plus the "New since last visit" rule             |
+| `app/(app)/`         | Routes: `/` Home, `/board`, `/feed`, `/admin`, sharing one layout          |
+| `components/`        | `AppShell` (menu, panels, shared state), `HomeView`, `BoardView`, `FeedView`, `AdminView`, `Feed`, `Board`, `JobCard`, `EditSheet`, `ImportSheet`, `PostSheet`, `ui` |
 | `docs/DESIGN.md`     | Design tokens, layouts and flows                                           |
 
 ## Swapping in a real backend

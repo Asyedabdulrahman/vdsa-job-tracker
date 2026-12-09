@@ -45,6 +45,8 @@ export interface Job extends JobFields {
   position: number;
   created_at: string;
   updated_at: string;
+  /** The feed post this job was saved from, "" when the member added it themselves. */
+  source_post_id: string;
 }
 
 export type JobPatch = Partial<JobFields> & { status?: Status };

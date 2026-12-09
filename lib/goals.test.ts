@@ -31,7 +31,7 @@ describe("what counts as an application", () => {
     expect(countsAsApplication(app("", "closed"))).toBe(false);
   });
   it("stamps applied_on when jumping straight to Interviewing, not when closing a saved job", () => {
-    const job: Job = { ...EMPTY_FIELDS, id: "1", company: "A", status: "saved", position: 0, created_at: "", updated_at: "" };
+    const job: Job = { ...EMPTY_FIELDS, id: "1", company: "A", status: "saved", position: 0, created_at: "", updated_at: "", source_post_id: "" };
     expect(applyPatch(job, { status: "interviewing" }, "2026-12-09", "").applied_on).toBe("2026-12-09");
     expect(applyPatch(job, { status: "closed" }, "2026-12-09", "").applied_on).toBe("");
   });

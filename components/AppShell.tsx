@@ -1,0 +1,498 @@
+"use client";
+
+import { ClipboardPaste, Download, Home as HomeIcon, Kanban, Newspaper, Plus, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { downloadCsv, jobsToCsv } from "@/lib/csv";
+import { todayLocal } from "@/lib/date";
+import type { FeedPost, NewPost, PostPatch } from "@/lib/feed";
+import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
+import { countsAsApplication } from "@/lib/jobs";
+import { useGoalSettings, type GoalSettings } from "@/lib/settings";
+import type { NewJob, Placement } from "@/lib/store";
+import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
+import { useFeed } from "@/lib/useFeed";
+import { useJobs } from "@/lib/useJobs";
+import { useToday } from "@/lib/useToday";
+import { EditSheet, type EditTarget } from "./EditSheet";
+import { ImportSheet } from "./ImportSheet";
+import { Toast, cx, type ToastData } from "./ui";
+
+/**
+ * Open panels live in the web address — `?job=<id>`, `?job=new`, `?paste=1` — so the browser's
+ * Back button closes them, a job can be bookmarked, and a refresh keeps it open.
+ */
+const PANEL_PARAMS = ["job", "paste"];
+
+function writePanelUrl(params: Record<string, string> | null) {
+  const url = new URL(window.location.href);
+  for (const k of PANEL_PARAMS) url.searchParams.delete(k);
+  for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v);
+  const ours = (window.history.state as { vdsaPanel?: boolean } | null)?.vdsaPanel;
+  const state = { ...(window.history.state ?? {}), vdsaPanel: !!params };
+  // Opening a panel adds a history entry; switching between panels replaces it.
+  if (params && !ours) window.history.pushState(state, "", url);
+  else window.history.replaceState(state, "", url);
+}
+
+/** Shown as the poster until sign-in arrives in step 2. */
+const ADMIN_NAME = "VDSA Admin";
+
+interface AppContextValue {
+  jobs: Job[];
+  /** Jobs and feed have loaded from storage (always false while rendering on the server). */
+  ready: boolean;
+  today: string;
+  progress: GoalProgress | null;
+  setGoal: (goal: number) => void;
+
+  posts: FeedPost[];
+  seenBefore: string | null;
+  /** Feed post id → the member's job saved from it. */
+  savedFromFeed: Map<string, Job>;
+
+  query: string;
+  setQuery: (q: string) => void;
+  tab: Status;
+  setTab: (s: Status) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
+
+  openJob: (job: Job) => void;
+  newJob: (status?: Status) => void;
+  openImport: (text?: string) => void;
+  move: (job: Job, status: Status, placement: Placement) => void;
+  savePost: (post: FeedPost, status?: Status, placement?: Placement) => void;
+  exportCsv: () => void;
+  notify: (message: string, action?: ToastData["action"]) => void;
+
+  publishPosts: (items: NewPost[]) => Promise<void>;
+  updatePost: (id: string, patch: PostPatch) => Promise<void>;
+  deletePost: (post: FeedPost) => Promise<void>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used inside <AppShell>");
+  return ctx;
+}
+
+/** Pages render their content once the member's data has loaded; a placeholder until then. */
+export function Ready({ children }: { children: ReactNode }) {
+  const { ready } = useApp();
+  if (ready) return children;
+  return (
+    <div className="px-4 pt-5 md:px-6" aria-hidden>
+      <div className="h-6 w-48 animate-pulse rounded bg-surface-2" />
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const store = useJobs();
+  const feed = useFeed();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<Status>("saved");
+  const [editing, setEditing] = useState<EditTarget | null>(null);
+  const [importing, setImporting] = useState<{ text: string } | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const today = useToday();
+  const { settings, setGoal } = useGoalSettings(today);
+  const progress = useMemo(
+    () => (settings && today ? goalProgress(store.jobs, settings.goal, settings.sprintStart, today) : null),
+    [store.jobs, settings, today],
+  );
+
+  // Latest jobs/settings for messages computed after an async change.
+  const latest = useRef<{ jobs: Job[]; settings: GoalSettings | null }>({ jobs: [], settings: null });
+  useEffect(() => {
+    latest.current = { jobs: store.jobs, settings };
+  }, [store.jobs, settings]);
+
+  const notify = useCallback((message: string, action?: ToastData["action"]) => setToast({ id: Date.now(), message, action }), []);
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const savedFromFeed = useMemo(() => {
+    const map = new Map<string, Job>();
+    for (const job of store.jobs) if (job.source_post_id) map.set(job.source_post_id, job);
+    return map;
+  }, [store.jobs]);
+
+  const newJob = useCallback((status: Status = "saved") => {
+    setEditing({ mode: "create", status });
+    writePanelUrl({ job: "new" });
+  }, []);
+  const openImport = useCallback((text = "") => {
+    setImporting({ text });
+    writePanelUrl({ paste: "1" });
+  }, []);
+  const openJob = useCallback((job: Job) => {
+    setEditing({ mode: "edit", job });
+    writePanelUrl({ job: job.id });
+  }, []);
+
+  /** Close whichever panel is open; goes Back when we added the history entry. */
+  const closePanel = useCallback(() => {
+    if ((window.history.state as { vdsaPanel?: boolean } | null)?.vdsaPanel) {
+      window.history.back(); // the popstate handler clears the panel
+    } else {
+      setEditing(null);
+      setImporting(null);
+      writePanelUrl(null);
+    }
+  }, []);
+
+  // Shortcuts: N = new job, / = search the board.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        if (window.location.pathname === "/board") searchRef.current?.focus();
+        else router.push("/board?focus=search");
+      } else if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        newJob();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [newJob, router]);
+
+  const { move: storeMove, createMany, update, remove, restore } = store;
+
+  /** Celebrate a new application, or soften a rejection. Returns false if there was nothing to say. */
+  const announce = useCallback(
+    (before: Pick<Job, "status" | "applied_on">, after: Job): boolean => {
+      const s = latest.current.settings;
+      if (s && !countsAsApplication(before) && countsAsApplication(after)) {
+        const jobs = latest.current.jobs.some((j) => j.id === after.id)
+          ? latest.current.jobs.map((j) => (j.id === after.id ? after : j))
+          : [...latest.current.jobs, after];
+        notify(`${after.company} — ${celebration(goalProgress(jobs, s.goal, s.sprintStart, todayLocal()))}`);
+        return true;
+      }
+      if (after.status === "closed" && before.status !== "closed" && countsAsApplication(after)) {
+        notify(REJECTION_NOTE);
+        return true;
+      }
+      return false;
+    },
+    [notify],
+  );
+
+  const move = useCallback(
+    (job: Job, status: Status, placement: Placement) => {
+      void storeMove(job.id, status, placement).then((moved) => {
+        if (job.status !== status && !announce(job, moved)) notify(`${job.company} → ${STATUS_LABEL[status]}`);
+      });
+    },
+    [storeMove, notify, announce],
+  );
+
+  /** Copy a feed post onto the member's board (once). */
+  const savePost = useCallback(
+    (post: FeedPost, status: Status = "saved", placement: Placement = "top") => {
+      const existing = latest.current.jobs.find((j) => j.source_post_id === post.id);
+      if (existing) {
+        openJob(existing);
+        return;
+      }
+      void (async () => {
+        const [created] = await createMany([
+          {
+            company: post.company,
+            role: post.role,
+            location: post.location,
+            experience_required: post.experience_required,
+            salary_range: post.salary_range,
+            apply_link: post.apply_link,
+            jd: post.jd,
+            status,
+            source_post_id: post.id,
+          },
+        ]);
+        const job = placement === "top" ? created : await storeMove(created.id, status, placement);
+        if (!announce({ status: "saved", applied_on: "" }, job)) {
+          notify(`Saved ${post.company} to your board`, { label: "Undo", onClick: () => void remove(job.id) });
+        }
+      })();
+    },
+    [createMany, storeMove, remove, notify, announce, openJob],
+  );
+
+  // Keep the panels in step with the address: Back/Forward, and opening a bookmarked link.
+  useEffect(() => {
+    if (!store.ready) return;
+    const sync = () => {
+      const params = new URL(window.location.href).searchParams;
+      const jobId = params.get("job");
+      if (jobId === "new") setEditing((e) => (e?.mode === "create" ? e : { mode: "create", status: "saved" }));
+      else if (jobId) {
+        const job = latest.current.jobs.find((j) => j.id === jobId);
+        setEditing(job ? { mode: "edit", job } : null);
+      } else setEditing(null);
+      setImporting((i) => (params.get("paste") ? (i ?? { text: "" }) : null));
+    };
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", sync);
+    };
+  }, [store.ready]);
+
+  const goToBoard = useCallback(
+    (status: Status) => {
+      setTab(status);
+      setQuery("");
+      if (window.location.pathname !== "/board") router.push("/board");
+    },
+    [router],
+  );
+
+  const addJobs = async (items: NewJob[]) => {
+    await createMany(items);
+    closePanel();
+    goToBoard("saved");
+    notify(`Added ${items.length} ${items.length === 1 ? "job" : "jobs"} to Saved`);
+  };
+
+  const exportCsv = useCallback(() => {
+    const all = [...latest.current.jobs].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || a.position - b.position);
+    downloadCsv(`vdsa-jobs-${todayLocal()}.csv`, jobsToCsv(all));
+    notify(`Exported ${all.length} ${all.length === 1 ? "job" : "jobs"}`);
+  }, [notify]);
+
+  // --- Admin actions -------------------------------------------------------
+  const { publish, update: updateFeedPost, remove: removePost, restore: restorePost } = feed;
+
+  const publishPosts = useCallback(
+    async (items: NewPost[]) => {
+      await publish(items, ADMIN_NAME);
+      notify(`Published ${items.length} ${items.length === 1 ? "job" : "jobs"} to the feed`);
+    },
+    [publish, notify],
+  );
+
+  const updatePost = useCallback(
+    async (id: string, patch: PostPatch) => {
+      await updateFeedPost(id, patch);
+      notify("Post updated");
+    },
+    [updateFeedPost, notify],
+  );
+
+  /**
+   * Delete a post for everyone. Members who only saved it lose it from Saved; anyone who already
+   * applied keeps their card. (Step 2 does the same on the server for every member.)
+   */
+  const deletePost = useCallback(
+    async (post: FeedPost) => {
+      await removePost(post.id);
+      const dropped = latest.current.jobs.filter((j) => j.source_post_id === post.id && j.status === "saved");
+      const removed = await Promise.all(dropped.map((j) => remove(j.id)));
+      notify(`Deleted ${post.company} from the feed`, {
+        label: "Undo",
+        onClick: () => {
+          void restorePost(post.id);
+          for (const j of removed) void restore(j);
+        },
+      });
+    },
+    [removePost, restorePost, remove, restore, notify],
+  );
+
+  const value: AppContextValue = {
+    jobs: store.jobs,
+    ready: store.ready && feed.ready,
+    today,
+    progress,
+    setGoal,
+    posts: feed.posts,
+    seenBefore: feed.seenBefore,
+    savedFromFeed,
+    query,
+    setQuery,
+    tab,
+    setTab,
+    searchRef,
+    openJob,
+    newJob,
+    openImport,
+    move,
+    savePost,
+    exportCsv,
+    notify,
+    publishPosts,
+    updatePost,
+    deletePost,
+  };
+
+  const hasJobs = store.jobs.length > 0;
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <AppContext.Provider value={value}>
+      <div className="flex min-h-dvh bg-bg">
+        {/* Desktop side menu */}
+        <aside className="sticky top-0 hidden h-dvh w-[216px] shrink-0 flex-col px-3 py-4 md:flex">
+          <Brand />
+          <button
+            type="button"
+            onClick={() => newJob()}
+            className="mt-5 flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[13px] font-medium text-fg shadow-sm transition-colors hover:border-line-strong"
+          >
+            <Plus className="size-4" />
+            New job
+            <kbd className="ml-auto rounded border border-line bg-surface px-1.5 font-mono text-[10px] text-muted">N</kbd>
+          </button>
+
+          <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
+            <NavLink href="/" icon={<HomeIcon className="size-4" />} label="Home" active={isActive("/")} />
+            <NavLink href="/feed" icon={<Newspaper className="size-4" />} label="Job feed" active={isActive("/feed")} count={feed.posts.length || undefined} />
+            <NavLink href="/board" icon={<Kanban className="size-4" />} label="My board" active={isActive("/board")} count={store.jobs.length || undefined} />
+          </nav>
+          <div className="my-3 h-px bg-line" />
+          <nav className="flex flex-col gap-0.5" aria-label="Actions">
+            <NavButton icon={<ClipboardPaste className="size-4" />} label="Paste job posts" onClick={() => openImport()} />
+            <NavButton icon={<Download className="size-4" />} label="Export CSV" onClick={exportCsv} disabled={!hasJobs} />
+          </nav>
+          <div className="my-3 h-px bg-line" />
+          <nav className="flex flex-col gap-0.5" aria-label="Admin">
+            <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
+          </nav>
+          <p className="mt-auto px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
+        </aside>
+
+        {/* Main raised panel */}
+        <main className="min-w-0 flex-1 md:py-2 md:pr-2">
+          <div className="panel-glow flex min-h-dvh flex-col pb-24 md:min-h-[calc(100dvh-1rem)] md:rounded-2xl md:border md:border-line md:pb-0">
+            {/* Phone top bar */}
+            <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+              <Brand />
+              <div className="-mr-2 flex items-center">
+                <button type="button" onClick={() => openImport()} aria-label="Paste job posts" className="rounded-lg p-2 text-muted hover:text-fg">
+                  <ClipboardPaste className="size-[18px]" />
+                </button>
+                {hasJobs && (
+                  <button type="button" onClick={exportCsv} aria-label="Export CSV" className="rounded-lg p-2 text-muted hover:text-fg">
+                    <Download className="size-[18px]" />
+                  </button>
+                )}
+                <Link href="/admin" aria-label="Admin" className="rounded-lg p-2 text-muted hover:text-fg">
+                  <ShieldCheck className="size-[18px]" />
+                </Link>
+              </div>
+            </div>
+
+            {children}
+          </div>
+        </main>
+
+        {/* Phone bottom bar */}
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+        >
+          <div className="mx-auto flex h-16 max-w-md items-center justify-around px-4">
+            <TabLink href="/" icon={<HomeIcon className="size-5" />} label="Home" active={isActive("/")} />
+            <TabLink href="/feed" icon={<Newspaper className="size-5" />} label="Feed" active={isActive("/feed")} />
+            <button
+              type="button"
+              onClick={() => newJob(pathname === "/board" ? tab : "saved")}
+              aria-label="New job"
+              className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-black/20 active:scale-95"
+            >
+              <Plus className="size-5" />
+            </button>
+            <TabLink href="/board" icon={<Kanban className="size-5" />} label="Board" active={isActive("/board")} />
+          </div>
+        </nav>
+
+        <ImportSheet open={!!importing} initialText={importing?.text} existing={store.jobs} onClose={closePanel} onAdd={addJobs} />
+
+        <EditSheet
+          target={editing}
+          onClose={closePanel}
+          onSave={async (draft, target) => {
+            if (target.mode === "edit") {
+              const saved = await update(target.job.id, draft);
+              if (!announce(target.job, saved)) notify("Changes saved");
+            } else {
+              const [created] = await createMany([draft]);
+              goToBoard(draft.status);
+              if (!announce({ status: "saved", applied_on: "" }, created)) notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
+            }
+            closePanel();
+          }}
+          onDelete={async (job) => {
+            const removed = await remove(job.id);
+            closePanel();
+            notify(`Deleted ${job.company}`, { label: "Undo", onClick: () => void restore(removed) });
+          }}
+        />
+
+        <Toast toast={toast} onDismiss={dismissToast} raised />
+      </div>
+    </AppContext.Provider>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function Brand() {
+  return (
+    <Link href="/" className="flex items-center gap-2 px-1.5">
+      <span aria-hidden className="text-[14px] font-bold tracking-[-0.15em] text-fg">
+        {"///"}
+      </span>
+      <span className="text-[15px] font-semibold leading-none tracking-[-0.02em]">VDSA Jobs</span>
+    </Link>
+  );
+}
+
+const navClass = (active?: boolean) =>
+  cx(
+    "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors disabled:opacity-40",
+    active ? "bg-panel font-medium text-fg shadow-sm ring-1 ring-line" : "text-muted hover:bg-black/[0.035] hover:text-fg",
+  );
+
+function NavLink({ href, icon, label, active, count }: { href: string; icon: ReactNode; label: string; active?: boolean; count?: number }) {
+  return (
+    <Link href={href} aria-current={active ? "page" : undefined} className={navClass(active)}>
+      <span className={active ? "text-fg" : "text-subtle"}>{icon}</span>
+      {label}
+      {count !== undefined && <span className="ml-auto text-xs tabular-nums text-subtle">{count}</span>}
+    </Link>
+  );
+}
+
+function NavButton({ icon, label, onClick, disabled }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={navClass(false)}>
+      <span className="text-subtle">{icon}</span>
+      {label}
+    </button>
+  );
+}
+
+function TabLink({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active?: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cx("flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium transition-colors", active ? "text-fg" : "text-subtle")}
+    >
+      {icon}
+      {label}
+    </Link>
+  );
+}

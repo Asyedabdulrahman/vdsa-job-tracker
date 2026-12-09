@@ -5,7 +5,6 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { linkHost } from "@/lib/jobs";
 import { findDuplicates, parseJobPosts, type ParsedJob } from "@/lib/parser";
 import type { NewJob } from "@/lib/store";
-import type { Job } from "@/lib/types";
 import { Button, Chip, Sheet, cx, inputClass } from "./ui";
 
 export const SAMPLE_POSTS = `🚀 *Hiring Alert* 🚀
@@ -27,15 +26,24 @@ Razorpay is hiring Backend Engineers in Bengaluru! https://razorpay.com/jobs/`;
 interface Props {
   open: boolean;
   initialText?: string;
-  existing: Job[];
+  existing: { apply_link: string; company: string; role?: string }[];
   onClose: () => void;
   onAdd: (jobs: NewJob[]) => void;
+  /** "feed": an admin publishing to everyone's job feed instead of adding to their own board. */
+  mode?: "board" | "feed";
 }
 
-export function ImportSheet({ open, initialText = "", existing, onClose, onAdd }: Props) {
+export function ImportSheet({ open, initialText = "", existing, onClose, onAdd, mode = "board" }: Props) {
+  const feed = mode === "feed";
   return (
-    <Sheet flush open={open} onClose={onClose} title="Paste job posts" subtitle="WhatsApp, LinkedIn, email or a list of links — paste as many as you like.">
-      {open && <ImportForm key={initialText} initialText={initialText} existing={existing} onClose={onClose} onAdd={onAdd} />}
+    <Sheet
+      flush
+      open={open}
+      onClose={onClose}
+      title={feed ? "Post jobs to the feed" : "Paste job posts"}
+      subtitle={feed ? "Every member sees these in their job feed. Paste as many posts as you like." : "WhatsApp, LinkedIn, email or a list of links — paste as many as you like."}
+    >
+      {open && <ImportForm key={initialText} initialText={initialText} existing={existing} onClose={onClose} onAdd={onAdd} mode={mode} />}
     </Sheet>
   );
 }
@@ -45,7 +53,8 @@ interface Override {
   include?: boolean;
 }
 
-function ImportForm({ initialText = "", existing, onClose, onAdd }: Omit<Props, "open">) {
+function ImportForm({ initialText = "", existing, onClose, onAdd, mode = "board" }: Omit<Props, "open">) {
+  const feed = mode === "feed";
   const [text, setText] = useState(initialText);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const deferred = useDeferredValue(text);
@@ -186,7 +195,7 @@ function ImportForm({ initialText = "", existing, onClose, onAdd }: Omit<Props, 
                       </span>
                     )}
                   </div>
-                  <Chips job={job} company={company} dupe={dupe} />
+                  <Chips job={job} company={company} dupe={dupe} feed={feed} />
                 </div>
               </li>
             ))}
@@ -199,7 +208,11 @@ function ImportForm({ initialText = "", existing, onClose, onAdd }: Omit<Props, 
         <div className="ml-auto flex gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={selected.length === 0} onClick={add}>
-            {selected.length ? `Add ${selected.length} to Saved` : "Add to Saved"}
+            {feed
+              ? `Publish ${selected.length || ""} ${selected.length === 1 ? "job" : "jobs"}`.replace("  ", " ")
+              : selected.length
+                ? `Add ${selected.length} to Saved`
+                : "Add to Saved"}
           </Button>
         </div>
       </div>
@@ -207,9 +220,9 @@ function ImportForm({ initialText = "", existing, onClose, onAdd }: Omit<Props, 
   );
 }
 
-function Chips({ job, company, dupe }: { job: ParsedJob; company: string; dupe: ReturnType<typeof findDuplicates>[number] }) {
+function Chips({ job, company, dupe, feed }: { job: ParsedJob; company: string; dupe: ReturnType<typeof findDuplicates>[number]; feed: boolean }) {
   const chips = [];
-  if (dupe?.existing) chips.push(<Chip key="d" tone="amber">Duplicate · already saved{dupe.existing ? ` (${dupe.existing})` : ""}</Chip>);
+  if (dupe?.existing) chips.push(<Chip key="d" tone="amber">Duplicate · already {feed ? "in the feed" : "saved"}{dupe.existing ? ` (${dupe.existing})` : ""}</Chip>);
   if (dupe?.inBatch) chips.push(<Chip key="b" tone="amber">Duplicate in this paste</Chip>);
   if (!company) chips.push(<Chip key="c" tone="rose">Company needed</Chip>);
   for (const w of job.warnings) {

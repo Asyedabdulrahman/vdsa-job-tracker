@@ -2,7 +2,16 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v3 (current):** light gray and white, same layout as the v2 Conhigh-style shell. Light gray
+> **v4 (current):** job feed + admin. Routes `/` Home, `/feed`, `/board`, `/admin` share one
+> layout (`AppShell`). Home uses the full width: job feed on the left, progress (compact 64px goal
+> ring) and "Apply next" in the middle, follow-ups and recent changes on the right (stacks on
+> phones). Page titles are 20px, body text 12–14px. The feed has Recent / Today / Last 2 days /
+> Last week filters; members tap Save or (desktop) drag a post onto a board column. Admins paste
+> posts to publish, edit or delete them; deleting removes Saved-only copies from boards and keeps
+> applied ones. Phone bottom bar: Home · Feed · + · Board. Feed data is on-device sample data until
+> sign-in (Firebase, VDSA members only, 4 admins) and Neon Postgres are connected.
+>
+> **v3:** light gray and white, same layout as the v2 Conhigh-style shell. Light gray
 > frame and side menu (`#f0f0ee`), white main panel and cards, gray columns (`#f4f4f2`), near-black
 > text and primary buttons (`#18181b`), Geist throughout, semibold for headlines. Colour only for
 > status dots and the follow-up badge/border. Panels (edit, new job, paste) are a centered modal on

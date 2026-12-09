@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
+import { POST_DRAG_TYPE } from "@/lib/feed";
 import type { Placement } from "@/lib/store";
 import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { JobCard } from "./JobCard";
@@ -21,6 +22,8 @@ interface Props {
   activeTab: Status;
   onOpen: (job: Job) => void;
   onMove: (job: Job, status: Status, placement: Placement) => void;
+  /** A job-feed post was dropped on a column. */
+  onDropPost?: (postId: string, status: Status, placement: Placement) => void;
 }
 
 interface DropTarget {
@@ -28,7 +31,7 @@ interface DropTarget {
   before: string | null; // card id, or null for the end of the column
 }
 
-export function Board({ columns, today, searching, activeTab, onOpen, onMove }: Props) {
+export function Board({ columns, today, searching, activeTab, onOpen, onMove, onDropPost }: Props) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [target, setTarget] = useState<DropTarget | null>(null);
   const dragJob = useRef<Job | null>(null);
@@ -47,10 +50,22 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
     setTarget(null);
   }, []);
 
+  // A feed card dragged here but dropped elsewhere never reaches our handlers: clear the highlight.
+  useEffect(() => {
+    const clear = () => setTarget(null);
+    window.addEventListener("dragend", clear);
+    window.addEventListener("drop", clear);
+    return () => {
+      window.removeEventListener("dragend", clear);
+      window.removeEventListener("drop", clear);
+    };
+  }, []);
+
   const onColumnDragOver = (e: DragEvent<HTMLElement>, status: Status) => {
-    if (!dragJob.current) return;
+    const fromFeed = !dragJob.current && !!onDropPost && e.dataTransfer.types.includes(POST_DRAG_TYPE);
+    if (!dragJob.current && !fromFeed) return;
     e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
+    e.dataTransfer.dropEffect = fromFeed ? "copy" : "move";
     const cards = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-card-id]")].filter(
       (el) => el.dataset.cardId !== dragJob.current?.id,
     );
@@ -66,15 +81,16 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
     e.preventDefault();
     const job = dragJob.current;
     const before = target?.status === status ? target.before : null;
+    const postId = job ? "" : e.dataTransfer.getData(POST_DRAG_TYPE);
     onDragEnd();
-    if (!job) return;
-    onMove(job, status, before ? { before } : "end");
+    if (job) onMove(job, status, before ? { before } : "end");
+    else if (postId && onDropPost) onDropPost(postId, status, before ? { before } : "end");
   };
 
   const onStatusChange = useCallback((job: Job, status: Status) => onMove(job, status, "top"), [onMove]);
 
   return (
-    <div className="scroll-thin flex gap-3 md:-mx-10 md:overflow-x-auto md:px-10 md:pb-6">
+    <div className="scroll-thin flex gap-2.5 md:overflow-x-auto md:pb-6">
         {STATUSES.map((status) => {
           const jobs = columns[status];
           const isTarget = target?.status === status;
@@ -88,7 +104,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove }: 
               }}
               onDrop={(e) => onColumnDrop(e, status)}
               className={cx(
-                "w-full flex-col md:flex md:w-[272px] md:shrink-0 md:rounded-xl md:border md:p-2 md:transition-colors lg:w-auto lg:min-w-[220px] lg:flex-1",
+                "w-full flex-col md:flex md:w-[248px] md:shrink-0 md:rounded-xl md:border md:p-2 md:transition-colors xl:w-auto xl:min-w-[200px] xl:flex-1",
                 status === activeTab ? "flex" : "hidden",
                 isTarget ? "md:border-line-strong md:bg-surface-2" : "md:border-transparent md:bg-surface-2/70",
               )}
@@ -144,7 +160,7 @@ export function StatusTabs({
   onChange: (s: Status) => void;
 }) {
   return (
-    <nav aria-label="Columns" className="no-scrollbar -mx-5 overflow-x-auto px-5 md:hidden">
+    <nav aria-label="Columns" className="no-scrollbar -mx-4 overflow-x-auto px-4 md:hidden">
       <div className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/50 p-0.5">
         {STATUSES.map((s) => {
           const on = s === active;

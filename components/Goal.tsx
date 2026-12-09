@@ -35,55 +35,65 @@ export function GoalRing({ done, goal, size = 112, stroke = 9, children }: { don
   );
 }
 
-/** Home: the 30-day goal, today's target and the streak. */
+/** Home: the 30-day goal, today's target and the streak, in one compact strip. */
 export function GoalCard({ progress, onGoalChange }: { progress: GoalProgress; onGoalChange: (goal: number) => void }) {
   const { done, goal, sprint, today, dailyTarget, streak } = progress;
   const todayDone = today >= dailyTarget;
   return (
-    <section aria-label="Application goal" className="rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5">
-      <div className="flex items-center gap-4 sm:gap-6">
-        <GoalRing done={done} goal={goal} size={104}>
+    <section aria-label="Application goal" className="rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <div className="flex items-center gap-3.5">
+        <GoalRing done={done} goal={goal} size={64} stroke={6}>
           <div className="text-center leading-none" role="img" aria-label={`${done} of ${goal} applications this sprint`}>
-            <span className="text-[28px] font-semibold tracking-tight tabular-nums">{done}</span>
-            <span className="text-[14px] font-medium text-muted">/{goal}</span>
+            <span className="text-[17px] font-semibold tracking-tight tabular-nums">{done}</span>
+            <span className="text-[11px] font-medium text-muted">/{goal}</span>
           </div>
         </GoalRing>
 
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold tracking-tight">{done >= goal ? "Goal reached" : `${goal - done} applications to go`}</h2>
-          <p className="mt-0.5 text-[13px] text-muted">
+          <h2 className="text-[14px] font-semibold tracking-tight">{done >= goal ? "Goal reached" : `${goal - done} applications to go`}</h2>
+          <p className="text-[12px] text-muted">
             Day {sprint.day} of 30 · ends {formatShortDate(sprint.end)}
           </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className={cx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium", todayDone ? "bg-emerald-50 text-emerald-700" : "bg-surface-2 text-fg")}>
-              {todayDone && <Check className="size-3.5" />}
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <span className={cx("inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium", todayDone ? "bg-emerald-50 text-emerald-700" : "bg-surface-2 text-fg")}>
+              {todayDone && <Check className="size-3" />}
               Today {today}/{dailyTarget}
             </span>
-            <span className={cx("inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium", streak > 0 ? "bg-orange-50 text-orange-700" : "bg-surface-2 text-muted")}>
-              <Flame className="size-3.5" />
+            <span className={cx("inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11.5px] font-medium", streak > 0 ? "bg-orange-50 text-orange-700" : "bg-surface-2 text-muted")}>
+              <Flame className="size-3" />
               {streak > 0 ? `${streak}-day streak` : "Start a streak"}
             </span>
           </div>
         </div>
-      </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-3">
-        <span className="text-[12.5px] text-muted">Goal per 30 days</span>
-        <div className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5" role="group" aria-label="Goal per 30 days">
-          {GOAL_OPTIONS.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={g === goal}
-              onClick={() => onGoalChange(g)}
-              className={cx("h-7 rounded-md px-3 text-[12.5px] font-medium tabular-nums transition-colors", g === goal ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg")}
-            >
-              {g}
-            </button>
-          ))}
+        <div className="hidden flex-col items-end gap-1 self-start sm:flex">
+          <span className="text-[11px] text-subtle">Goal / 30 days</span>
+          <GoalPicker goal={goal} onChange={onGoalChange} />
         </div>
       </div>
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 sm:hidden">
+        <span className="text-[12px] text-muted">Goal per 30 days</span>
+        <GoalPicker goal={goal} onChange={onGoalChange} />
+      </div>
     </section>
+  );
+}
+
+function GoalPicker({ goal, onChange }: { goal: number; onChange: (g: number) => void }) {
+  return (
+    <div className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5" role="group" aria-label="Goal per 30 days">
+      {GOAL_OPTIONS.map((g) => (
+        <button
+          key={g}
+          type="button"
+          aria-pressed={g === goal}
+          onClick={() => onChange(g)}
+          className={cx("h-6 rounded-md px-2.5 text-[12px] font-medium tabular-nums transition-colors", g === goal ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg")}
+        >
+          {g}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -111,38 +121,38 @@ export function ApplyNext({ saved, today, onApplied, onOpen }: { saved: Job[]; t
   const ageText = age === 0 ? "Saved today" : `Saved ${age} day${age === 1 ? "" : "s"} ago`;
 
   return (
-    <section aria-label="Apply next" className="rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-5">
+    <section aria-label="Apply next" className="rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="flex items-center justify-between">
-        <h2 className="text-[13px] font-medium text-muted">Apply next</h2>
-        <span className="text-[12px] text-subtle tabular-nums">
+        <h2 className="text-[12px] font-medium text-muted">Apply next</h2>
+        <span className="text-[11.5px] text-subtle tabular-nums">
           {(skip % saved.length) + 1} of {saved.length} saved
         </span>
       </div>
-      <button type="button" onClick={() => onOpen(job)} className="mt-2 block w-full text-left">
-        <p className="text-[17px] font-semibold tracking-tight">{job.company}</p>
-        {job.role && <p className="mt-0.5 text-[14px] leading-5 text-fg/80">{job.role}</p>}
+      <button type="button" onClick={() => onOpen(job)} className="mt-1.5 block w-full text-left">
+        <p className="text-[15px] font-semibold tracking-tight">{job.company}</p>
+        {job.role && <p className="text-[13px] leading-5 text-fg/80">{job.role}</p>}
       </button>
-      <p className="mt-2 text-[12.5px] text-muted">
+      <p className="mt-1.5 text-[12px] text-muted">
         {ageText}
         {age >= 5 && <span className="text-amber-700"> · openings often close in 2–3 weeks</span>}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {isSafeHttpUrl(job.apply_link) && (
           <a
             href={job.apply_link}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line bg-surface-2/60 px-3.5 text-sm font-medium hover:bg-surface-2"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2/60 px-2.5 text-[13px] font-medium hover:bg-surface-2"
           >
             Open link
-            <ArrowUpRight className="size-4" />
+            <ArrowUpRight className="size-3.5" />
           </a>
         )}
-        <Button variant="primary" onClick={() => onApplied(job)}>
-          <Check className="size-4" />I applied
+        <Button size="sm" variant="primary" onClick={() => onApplied(job)}>
+          <Check className="size-3.5" />I applied
         </Button>
         {saved.length > 1 && (
-          <Button variant="ghost" onClick={() => setSkip((s) => s + 1)}>
+          <Button size="sm" variant="ghost" onClick={() => setSkip((s) => s + 1)}>
             Skip
           </Button>
         )}
