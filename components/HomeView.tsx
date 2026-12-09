@@ -28,7 +28,8 @@ function useGreeting(): string {
 }
 
 export function HomeView() {
-  const { jobs, today, progress, setGoal, posts, openJob, move, openImport, newJob } = useApp();
+  const { jobs, today, progress, setGoal, posts, savedFromFeed, openJob, move, openImport, newJob } = useApp();
+  const newCount = posts.filter((p) => !savedFromFeed.has(p.id)).length;
   const greeting = useGreeting();
 
   const dueJobs = useMemo(() => jobs.filter((j) => isFollowUpDue(j, today)), [jobs, today]);
@@ -42,11 +43,11 @@ export function HomeView() {
       {/* Left: every job the VDSA team posted, top to bottom. */}
       <section className="order-2 min-w-0 lg:order-none lg:flex lg:w-[400px] lg:shrink-0 lg:flex-col lg:border-r lg:border-line xl:w-[440px]">
         <div className="lg:px-6 lg:pt-5">
-          <ColumnTitle title="Job feed" count={posts.length} action={<Link href="/feed">Open feed</Link>} />
+          <ColumnTitle title="New jobs" count={newCount} action={<Link href="/feed">All posts</Link>} />
         </div>
         <div className="scroll-thin min-h-0 flex-1 lg:overflow-y-auto lg:px-6 lg:pb-6">
-          <FeedPanel limit={4} className="lg:hidden" />
-          <FeedPanel className="hidden lg:flex" />
+          <FeedPanel hideSaved limit={4} className="lg:hidden" />
+          <FeedPanel hideSaved className="hidden lg:flex" />
         </div>
       </section>
 

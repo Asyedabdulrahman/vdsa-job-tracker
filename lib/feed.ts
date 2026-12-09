@@ -94,8 +94,24 @@ export function matchesPost(post: PostFields, query: string): boolean {
 // Sample posts for step 1, spread over the last two weeks so every filter has something.
 
 const SAMPLE: (NewPost & { hoursAgo: number })[] = [
-  { hoursAgo: 1, company: "JPMorgan Chase", role: "Software Engineer II — Java", location: "Hyderabad", experience_required: "2-5 yrs", apply_link: "https://careers.jpmorgan.com/in/en/students/programs" },
-  { hoursAgo: 4, company: "Qualcomm", role: "XR Software Engineer", location: "Bengaluru", experience_required: "1-4 yrs", apply_link: "https://careers.qualcomm.com/careers" },
+  {
+    hoursAgo: 1,
+    company: "JPMorgan Chase",
+    role: "Software Engineer II — Java",
+    location: "Hyderabad",
+    experience_required: "2-5 yrs",
+    apply_link: "https://careers.jpmorgan.com/in/en/students/programs",
+    jd: "Build and run payment services used across the bank.\n\nRequirements:\n• 2+ years with Java and Spring Boot\n• REST APIs, SQL, and AWS basics\n• Comfortable with CI/CD and unit testing",
+  },
+  {
+    hoursAgo: 4,
+    company: "Qualcomm",
+    role: "XR Software Engineer",
+    location: "Bengaluru",
+    experience_required: "1-4 yrs",
+    apply_link: "https://careers.qualcomm.com/careers",
+    jd: "Work on the XR software stack for Snapdragon devices.\n\nSkills: C/C++, Android, computer graphics or computer vision. Multiple positions across levels.",
+  },
   { hoursAgo: 7, company: "Zoho", role: "Member Technical Staff", location: "Chennai", experience_required: "0-2 yrs", apply_link: "https://careers.zohocorp.com/jobs/Careers" },
   { hoursAgo: 27, company: "Atlassian", role: "Senior Frontend Engineer", location: "Bengaluru · Remote", experience_required: "3-6 yrs", salary_range: "35-50 LPA", apply_link: "https://www.atlassian.com/company/careers" },
   { hoursAgo: 33, company: "Freshworks", role: "SDE II — Backend", location: "Chennai", experience_required: "3-5 yrs", apply_link: "https://www.freshworks.com/company/careers/" },

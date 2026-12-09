@@ -52,9 +52,11 @@ interface CardProps {
   draggable?: boolean;
   onSave: (post: FeedPost) => void;
   onOpenSaved: (job: Job) => void;
+  /** Click on the card: show the full post (or the member's copy once saved). */
+  onOpen: (post: FeedPost) => void;
 }
 
-export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, draggable, onSave, onOpenSaved }: CardProps) {
+export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, draggable, onSave, onOpenSaved, onOpen }: CardProps) {
   const canDrag = draggable && !saved;
   const meta = [post.location, post.experience_required, post.salary_range].filter(Boolean);
   const onDragStart = (e: DragEvent) => {
@@ -67,10 +69,18 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
     <article
       draggable={canDrag}
       onDragStart={canDrag ? onDragStart : undefined}
-      aria-label={`${post.company}${post.role ? `, ${post.role}` : ""}`}
+      onClick={() => onOpen(post)}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onOpen(post);
+        }
+      }}
+      tabIndex={0}
+      aria-label={`${post.company}${post.role ? `, ${post.role}` : ""} — view details`}
       className={cx(
-        "group min-w-0 rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow]",
-        canDrag && "hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.12)] md:cursor-grab md:active:cursor-grabbing",
+        "group min-w-0 cursor-pointer rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[border-color,box-shadow]",
+        "hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-fg/15",
       )}
     >
       <div className="flex items-start gap-2">
@@ -99,6 +109,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
             target="_blank"
             rel="noopener noreferrer nofollow"
             draggable={false}
+            onClick={(e) => e.stopPropagation()}
             aria-label={`Open apply link for ${post.company}`}
             title="Open apply link"
             className="inline-flex size-7 items-center justify-center rounded-md text-subtle transition-colors hover:bg-surface-2 hover:text-fg"
@@ -109,7 +120,10 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
         {saved ? (
           <button
             type="button"
-            onClick={() => onOpenSaved(saved)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenSaved(saved);
+            }}
             className="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[12px] font-medium text-muted hover:text-fg"
             title="Open your copy on the board"
           >
@@ -120,7 +134,10 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
         ) : (
           <button
             type="button"
-            onClick={() => onSave(post)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSave(post);
+            }}
             className="inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-[12px] font-medium text-accent-fg transition-opacity hover:opacity-85"
           >
             <Plus className="size-3.5" />
@@ -153,7 +170,7 @@ export function FeedPanel({
   hideSaved?: boolean;
   className?: string;
 }) {
-  const { posts, savedFromFeed, seenBefore, savePost, openJob } = useApp();
+  const { posts, savedFromFeed, seenBefore, savePost, openJob, openPost } = useApp();
   const now = useNow();
   const [range, setRange] = useState<FeedRange>("recent");
   const [query, setQuery] = useState("");
@@ -211,6 +228,7 @@ export function FeedPanel({
               draggable={draggable}
               onSave={savePost}
               onOpenSaved={openJob}
+              onOpen={openPost}
             />
           ))}
         </div>

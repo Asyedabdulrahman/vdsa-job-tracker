@@ -2,7 +2,12 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v4.3 (current):** Home's "Apply next" card is now "Saved · apply next": a list of every saved
+> **v4.4 (current):** clicking any feed card opens the post's full details (`?post=<id>`):
+> location, experience, salary, posted, apply link, job description, with Open apply link / Save /
+> I applied. Once a post is on the member's board, clicking it opens their own copy instead. Home's
+> feed is "New jobs": only posts not yet saved or applied; the Job feed page lists every post.
+>
+> **v4.3:** Home's "Apply next" card is now "Saved · apply next": a list of every saved
 > job, oldest first. Each row opens the job's modal; the arrow opens the apply link and "I applied"
 > moves it to Applied. Every clickable element shows the pointer cursor (set in `globals.css`).
 > Beside the board the feed panel is "New jobs" (posts not yet on your board); elsewhere saved
