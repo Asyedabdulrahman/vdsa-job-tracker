@@ -2,7 +2,13 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v4 (current):** job feed + admin. Routes `/` Home, `/feed`, `/board`, `/admin` share one
+> **v4.1 (current):** Home is two columns: the job feed runs top to bottom on the left (its own
+> scroll, every post), and the right column stacks rows: greeting, Your progress, Apply next,
+> Follow up today (only when due). "Recently updated" was removed. The desktop sidebar can be
+> hidden (button or `[`) and resized by dragging its edge (184–340px, double-click resets); both
+> are remembered on the device.
+>
+> **v4:** job feed + admin. Routes `/` Home, `/feed`, `/board`, `/admin` share one
 > layout (`AppShell`). Home uses the full width: job feed on the left, progress (compact 64px goal
 > ring) and "Apply next" in the middle, follow-ups and recent changes on the right (stacks on
 > phones). Page titles are 20px, body text 12–14px. The feed has Recent / Today / Last 2 days /
