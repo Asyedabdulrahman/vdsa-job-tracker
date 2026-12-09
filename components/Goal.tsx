@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUpRight, Check, Flame } from "lucide-react";
-import { useState } from "react";
 import { formatShortDate } from "@/lib/date";
 import { daysBetween, GOAL_OPTIONS, type GoalProgress } from "@/lib/goals";
 import { isSafeHttpUrl } from "@/lib/jobs";
@@ -112,50 +111,68 @@ export function GoalChip({ progress }: { progress: GoalProgress }) {
   );
 }
 
-/** Home: the oldest saved job, with one-tap actions, so there's no "which one?" decision. */
-export function ApplyNext({ saved, today, onApplied, onOpen }: { saved: Job[]; today: string; onApplied: (job: Job) => void; onOpen: (job: Job) => void }) {
-  const [skip, setSkip] = useState(0);
+/** Home: every saved job, oldest first, so the next one to apply to is always at the top. */
+export function SavedList({ saved, today, onApplied, onOpen }: { saved: Job[]; today: string; onApplied: (job: Job) => void; onOpen: (job: Job) => void }) {
   if (saved.length === 0) return null;
-  const job = saved[skip % saved.length];
-  const age = today ? Math.max(0, daysBetween(job.created_at.slice(0, 10), today)) : 0;
-  const ageText = age === 0 ? "Saved today" : `Saved ${age} day${age === 1 ? "" : "s"} ago`;
-
   return (
-    <section aria-label="Apply next" className="rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={() => onOpen(job)} className="block min-w-0 flex-1 text-left">
-          <p className="text-[15px] font-semibold tracking-tight">{job.company}</p>
-          {job.role && <p className="text-[13px] leading-5 text-fg/80">{job.role}</p>}
-        </button>
-        <span className="shrink-0 pt-0.5 text-[11.5px] tabular-nums text-subtle">
-          {(skip % saved.length) + 1} of {saved.length} saved
-        </span>
-      </div>
-      <p className="mt-1.5 text-[12px] text-muted">
-        {ageText}
-        {age >= 5 && <span className="text-amber-700"> · openings often close in 2–3 weeks</span>}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {isSafeHttpUrl(job.apply_link) && (
-          <a
-            href={job.apply_link}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2/60 px-2.5 text-[13px] font-medium hover:bg-surface-2"
-          >
-            Open link
-            <ArrowUpRight className="size-3.5" />
-          </a>
-        )}
-        <Button size="sm" variant="primary" onClick={() => onApplied(job)}>
-          <Check className="size-3.5" />I applied
-        </Button>
-        {saved.length > 1 && (
-          <Button size="sm" variant="ghost" onClick={() => setSkip((s) => s + 1)}>
-            Skip
-          </Button>
-        )}
-      </div>
-    </section>
+    <ul aria-label="Saved jobs to apply to" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      {saved.map((job) => {
+        const age = today ? Math.max(0, daysBetween(job.created_at.slice(0, 10), today)) : 0;
+        const meta = [job.location, age === 0 ? "Saved today" : `Saved ${age} day${age === 1 ? "" : "s"} ago`].filter(Boolean).join(" · ");
+        return (
+          <li key={job.id}>
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpen(job)}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  onOpen(job);
+                }
+              }}
+              aria-label={`Open ${job.company}${job.role ? `, ${job.role}` : ""}`}
+              className="group flex cursor-pointer items-center gap-3 px-3.5 py-2.5 outline-none transition-colors hover:bg-surface-2/70 focus-visible:bg-surface-2"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-semibold leading-5">
+                  {job.company}
+                  {job.role && <span className="hidden font-normal text-fg/75 sm:inline"> · {job.role}</span>}
+                </p>
+                {job.role && <p className="truncate text-[13px] leading-5 text-fg/75 sm:hidden">{job.role}</p>}
+                <p className="mt-0.5 truncate text-[12px] text-muted">
+                  {meta}
+                  {age >= 5 && <span className="text-amber-700"> · may close soon</span>}
+                </p>
+              </div>
+              {isSafeHttpUrl(job.apply_link) && (
+                <a
+                  href={job.apply_link}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Open apply link for ${job.company}`}
+                  title="Open apply link"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-surface hover:text-fg"
+                >
+                  <ArrowUpRight className="size-4" />
+                </a>
+              )}
+              <Button
+                size="sm"
+                variant="primary"
+                className="shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onApplied(job);
+                }}
+              >
+                <Check className="size-3.5" />I applied
+              </Button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

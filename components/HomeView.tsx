@@ -7,7 +7,7 @@ import { isFollowUpDue } from "@/lib/jobs";
 import type { Job, Status } from "@/lib/types";
 import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
-import { ApplyNext, GoalCard } from "./Goal";
+import { GoalCard, SavedList } from "./Goal";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
 import { Button, cx } from "./ui";
@@ -60,9 +60,9 @@ export function HomeView() {
         </div>
 
         <div>
-          <ColumnTitle title="Apply next" />
+          <ColumnTitle title="Saved · apply next" count={saved.length} />
           {saved.length > 0 ? (
-            <ApplyNext saved={saved} today={today} onApplied={(job) => move(job, "applied", "top")} onOpen={openJob} />
+            <SavedList saved={saved} today={today} onApplied={(job) => move(job, "applied", "top")} onOpen={openJob} />
           ) : (
             <div className="rounded-xl border border-line bg-surface p-4">
               <h2 className="text-[14px] font-semibold">{jobs.length === 0 ? "Start your board" : "Nothing saved to apply to"}</h2>
