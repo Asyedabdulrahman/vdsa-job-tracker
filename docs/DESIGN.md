@@ -2,7 +2,17 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v4.1 (current):** Home is two columns: the job feed runs top to bottom on the left (its own
+> **v4.3 (current):** Home's "Apply next" card is now "Saved · apply next": a list of every saved
+> job, oldest first. Each row opens the job's modal; the arrow opens the apply link and "I applied"
+> moves it to Applied. Every clickable element shows the pointer cursor (set in `globals.css`).
+> Beside the board the feed panel is "New jobs" (posts not yet on your board); elsewhere saved
+> posts read "In Saved", "In Applied"… Export CSV was removed.
+>
+> **v4.2:** the sidebar slides closed to a 48px rail (300ms width transition, content fades).
+> Board columns share the width equally (min 188px) and fill the screen height; each column and
+> the feed panel beside it scroll vertically only.
+>
+> **v4.1:** Home is two columns: the job feed runs top to bottom on the left (its own
 > scroll, every post), and the right column stacks rows: greeting, Your progress, Apply next,
 > Follow up today (only when due). "Recently updated" was removed. The desktop sidebar can be
 > hidden (button or `[`) and resized by dragging its edge (184–340px, double-click resets); both
