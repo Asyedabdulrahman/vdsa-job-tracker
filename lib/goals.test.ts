@@ -66,10 +66,10 @@ describe("progress and messages", () => {
   });
   it("celebrates milestones", () => {
     const base = { goal: 50, today: 1, dailyTarget: 2, streak: 1, sprint: currentSprint("2026-12-01", "2026-12-09") };
-    expect(celebration({ ...base, done: 3 })).toBe("Applied · 3/50, 47 to go.");
+    expect(celebration({ ...base, done: 3 })).toBe("3 of 50 done · 47 to go.");
     expect(celebration({ ...base, done: 10 })).toMatch(/^10 applications/);
-    expect(celebration({ ...base, done: 25 })).toBe("Halfway there — 25/50.");
+    expect(celebration({ ...base, done: 25 })).toBe("Halfway there: 25 of 50 done.");
     expect(celebration({ ...base, done: 50 })).toMatch(/^Goal reached/);
-    expect(celebration({ ...base, done: 4, today: 2 })).toBe("Today's target done · 4/50.");
+    expect(celebration({ ...base, done: 4, today: 2 })).toBe("Today's target done. 4 of 50 so far.");
   });
 });

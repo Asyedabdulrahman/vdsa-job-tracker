@@ -95,14 +95,16 @@ export function goalProgress(jobs: Countable[], goal: number, firstStart: string
 }
 
 /** The message shown right after a new application is logged. */
+/** The second line of the "Applied to …" message: where that leaves the member. */
 export function celebration(p: GoalProgress): string {
   const { done, goal } = p;
-  if (done === goal) return `Goal reached — ${goal} applications this sprint!`;
-  if (done === Math.ceil(goal / 2)) return `Halfway there — ${done}/${goal}.`;
-  if (done === 10) return `10 applications in. Great momentum.`;
-  if (p.today === p.dailyTarget) return `Today's target done · ${done}/${goal}.`;
-  if (done > goal) return `${done} applications — past your goal.`;
-  return `Applied · ${done}/${goal}, ${goal - done} to go.`;
+  const left = goal - done;
+  if (done === goal) return `Goal reached — all ${goal} applications done. Well done!`;
+  if (done > goal) return `${done} applications — past your goal of ${goal}.`;
+  if (done === Math.ceil(goal / 2)) return `Halfway there: ${done} of ${goal} done.`;
+  if (done === 10) return `10 applications in — great momentum. ${left} to go.`;
+  if (p.today === p.dailyTarget) return `Today's target done. ${done} of ${goal} so far.`;
+  return `${done} of ${goal} done · ${left} to go.`;
 }
 
-export const REJECTION_NOTE = "Moved to Closed. It still counts toward your goal — on to the next one.";
+export const REJECTION_NOTE = "It still counts toward your goal. On to the next one.";

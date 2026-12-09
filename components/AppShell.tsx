@@ -68,7 +68,7 @@ interface AppContextValue {
   savePost: (post: FeedPost, status?: Status, placement?: Placement) => void;
   /** Show a feed post's full details, or the member's own copy if it's already on their board. */
   openPost: (post: FeedPost) => void;
-  notify: (message: string, action?: ToastData["action"]) => void;
+  notify: (title: string, detail?: string, action?: ToastData["action"]) => void;
 
   publishPosts: (items: NewPost[]) => Promise<void>;
   updatePost: (id: string, patch: PostPatch) => Promise<void>;
@@ -119,7 +119,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     latest.current = { jobs: store.jobs, posts: feed.posts, settings };
   }, [store.jobs, feed.posts, settings]);
 
-  const notify = useCallback((message: string, action?: ToastData["action"]) => setToast({ id: Date.now(), message, action }), []);
+  const notify = useCallback(
+    (title: string, detail?: string, action?: ToastData["action"]) => setToast({ id: Date.now(), title, detail, action }),
+    [],
+  );
   const dismissToast = useCallback(() => setToast(null), []);
 
   const savedFromFeed = useMemo(() => {
@@ -192,11 +195,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         const jobs = latest.current.jobs.some((j) => j.id === after.id)
           ? latest.current.jobs.map((j) => (j.id === after.id ? after : j))
           : [...latest.current.jobs, after];
-        notify(`${after.company} — ${celebration(goalProgress(jobs, s.goal, s.sprintStart, todayLocal()))}`);
+        notify(`Applied to ${after.company}`, celebration(goalProgress(jobs, s.goal, s.sprintStart, todayLocal())));
         return true;
       }
       if (after.status === "closed" && before.status !== "closed" && countsAsApplication(after)) {
-        notify(REJECTION_NOTE);
+        notify(`${after.company} moved to Closed`, REJECTION_NOTE);
         return true;
       }
       return false;
@@ -207,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const move = useCallback(
     (job: Job, status: Status, placement: Placement) => {
       void storeMove(job.id, status, placement).then((moved) => {
-        if (job.status !== status && !announce(job, moved)) notify(`${job.company} → ${STATUS_LABEL[status]}`);
+        if (job.status !== status && !announce(job, moved)) notify(`${job.company} moved to ${STATUS_LABEL[status]}`);
       });
     },
     [storeMove, notify, announce],
@@ -237,7 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ]);
         const job = placement === "top" ? created : await storeMove(created.id, status, placement);
         if (!announce({ status: "saved", applied_on: "" }, job)) {
-          notify(`Saved ${post.company} to your board`, { label: "Undo", onClick: () => void remove(job.id) });
+          notify(`Saved ${post.company}`, "It's in your Saved list. Apply when you're ready.", { label: "Undo", onClick: () => void remove(job.id) });
         }
       })();
     },
@@ -280,7 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     await createMany(items);
     closePanel();
     goToBoard("saved");
-    notify(`Added ${items.length} ${items.length === 1 ? "job" : "jobs"} to Saved`);
+    notify(`Added ${items.length} ${items.length === 1 ? "job" : "jobs"} to Saved`, "They're at the top of your Saved column.");
   };
 
 
@@ -290,7 +293,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const publishPosts = useCallback(
     async (items: NewPost[]) => {
       await publish(items, ADMIN_NAME);
-      notify(`Published ${items.length} ${items.length === 1 ? "job" : "jobs"} to the feed`);
+      notify(`Published ${items.length} ${items.length === 1 ? "job" : "jobs"}`, "Members now see them in their job feed.");
     },
     [publish, notify],
   );
@@ -298,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const updatePost = useCallback(
     async (id: string, patch: PostPatch) => {
       await updateFeedPost(id, patch);
-      notify("Post updated");
+      notify("Post updated", "The job feed shows the new details.");
     },
     [updateFeedPost, notify],
   );
@@ -312,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       await removePost(post.id);
       const dropped = latest.current.jobs.filter((j) => j.source_post_id === post.id && j.status === "saved");
       const removed = await Promise.all(dropped.map((j) => remove(j.id)));
-      notify(`Deleted ${post.company} from the feed`, {
+      notify(`Deleted the ${post.company} post`, "Removed from the feed. Anyone who applied keeps it on their board.", {
         label: "Undo",
         onClick: () => {
           void restorePost(post.id);
@@ -542,7 +545,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onSave={async (draft, target) => {
             if (target.mode === "edit") {
               const saved = await update(target.job.id, draft);
-              if (!announce(target.job, saved)) notify("Changes saved");
+              if (!announce(target.job, saved)) notify(`Saved changes to ${saved.company}`);
             } else {
               const [created] = await createMany([draft]);
               goToBoard(draft.status);
@@ -553,7 +556,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onDelete={async (job) => {
             const removed = await remove(job.id);
             closePanel();
-            notify(`Deleted ${job.company}`, { label: "Undo", onClick: () => void restore(removed) });
+            notify(`Deleted ${job.company}`, "Removed from your board.", { label: "Undo", onClick: () => void restore(removed) });
           }}
         />
 
