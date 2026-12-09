@@ -34,7 +34,7 @@ interface Props {
 
 export function ImportSheet({ open, initialText = "", existing, onClose, onAdd }: Props) {
   return (
-    <Sheet flush open={open} onClose={onClose} wide title="Paste job posts" subtitle="WhatsApp, LinkedIn, email or a list of links — paste as many as you like.">
+    <Sheet flush open={open} onClose={onClose} title="Paste job posts" subtitle="WhatsApp, LinkedIn, email or a list of links — paste as many as you like.">
       {open && <ImportForm key={initialText} initialText={initialText} existing={existing} onClose={onClose} onAdd={onAdd} />}
     </Sheet>
   );
@@ -194,7 +194,7 @@ function ImportForm({ initialText = "", existing, onClose, onAdd }: Omit<Props, 
         )}
       </section>
 
-      <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-line bg-panel px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-5 mt-auto flex items-center gap-2 border-t border-line bg-panel px-5 py-3 md:-mx-6 md:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <p className="hidden text-xs text-muted sm:block">Duplicates are unticked — tick to add anyway.</p>
         <div className="ml-auto flex gap-2">
           <Button onClick={onClose}>Cancel</Button>

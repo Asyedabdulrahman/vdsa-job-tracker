@@ -20,6 +20,23 @@ import { Button, Toast, cx, inputClass, type ToastData } from "./ui";
 
 type View = "home" | "board";
 
+/**
+ * Open panels live in the web address — `?job=<id>`, `?job=new`, `?paste=1` — so the browser's
+ * Back button closes them, a job can be bookmarked, and a refresh keeps it open.
+ */
+const PANEL_PARAMS = ["job", "paste"];
+
+function writePanelUrl(params: Record<string, string> | null) {
+  const url = new URL(window.location.href);
+  for (const k of PANEL_PARAMS) url.searchParams.delete(k);
+  for (const [k, v] of Object.entries(params ?? {})) url.searchParams.set(k, v);
+  const ours = (window.history.state as { vdsaPanel?: boolean } | null)?.vdsaPanel;
+  const state = { ...(window.history.state ?? {}), vdsaPanel: !!params };
+  // Opening from the board adds a history entry; switching between panels replaces it.
+  if (params && !ours) window.history.pushState(state, "", url);
+  else window.history.replaceState(state, "", url);
+}
+
 export function Tracker() {
   const store = useJobs();
   const [view, setView] = useState<View>("home");
@@ -53,8 +70,25 @@ export function Tracker() {
   }, [store.jobs, query]);
   const counts = useMemo(() => Object.fromEntries(STATUSES.map((s) => [s, columns[s].length])) as Record<Status, number>, [columns]);
 
-  const newJob = useCallback((status: Status = "saved") => setEditing({ mode: "create", status }), []);
-  const openImport = useCallback((text = "") => setImporting({ text }), []);
+  const newJob = useCallback((status: Status = "saved") => {
+    setEditing({ mode: "create", status });
+    writePanelUrl({ job: "new" });
+  }, []);
+  const openImport = useCallback((text = "") => {
+    setImporting({ text });
+    writePanelUrl({ paste: "1" });
+  }, []);
+
+  /** Close whichever panel is open; goes Back when we added the history entry. */
+  const closePanel = useCallback(() => {
+    if ((window.history.state as { vdsaPanel?: boolean } | null)?.vdsaPanel) {
+      window.history.back(); // the popstate handler clears the panel
+    } else {
+      setEditing(null);
+      setImporting(null);
+      writePanelUrl(null);
+    }
+  }, []);
 
   // Shortcuts, like the reference app: N = new job, / = search.
   useEffect(() => {
@@ -106,11 +140,35 @@ export function Tracker() {
     [storeMove, notify, announce],
   );
 
-  const openJob = useCallback((job: Job) => setEditing({ mode: "edit", job }), []);
+  const openJob = useCallback((job: Job) => {
+    setEditing({ mode: "edit", job });
+    writePanelUrl({ job: job.id });
+  }, []);
+
+  // Keep the panels in step with the address: Back/Forward, and opening a bookmarked link.
+  useEffect(() => {
+    if (!store.ready) return;
+    const sync = () => {
+      const params = new URL(window.location.href).searchParams;
+      const jobId = params.get("job");
+      if (jobId === "new") setEditing((e) => (e?.mode === "create" ? e : { mode: "create", status: "saved" }));
+      else if (jobId) {
+        const job = latest.current.jobs.find((j) => j.id === jobId);
+        setEditing(job ? { mode: "edit", job } : null);
+      } else setEditing(null);
+      setImporting((i) => (params.get("paste") ? (i ?? { text: "" }) : null));
+    };
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("popstate", sync);
+    };
+  }, [store.ready]);
 
   const addJobs = async (items: NewJob[]) => {
     await createMany(items);
-    setImporting(null);
+    closePanel();
     setTab("saved");
     setQuery("");
     setView("board");
@@ -259,11 +317,11 @@ export function Tracker() {
         </div>
       </nav>
 
-      <ImportSheet open={!!importing} initialText={importing?.text} existing={store.jobs} onClose={() => setImporting(null)} onAdd={addJobs} />
+      <ImportSheet open={!!importing} initialText={importing?.text} existing={store.jobs} onClose={closePanel} onAdd={addJobs} />
 
       <EditSheet
         target={editing}
-        onClose={() => setEditing(null)}
+        onClose={closePanel}
         onSave={async (draft, target) => {
           if (target.mode === "edit") {
             const saved = await update(target.job.id, draft);
@@ -274,11 +332,11 @@ export function Tracker() {
             setView("board");
             if (!announce({ status: "saved", applied_on: "" }, created)) notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
           }
-          setEditing(null);
+          closePanel();
         }}
         onDelete={async (job) => {
           const removed = await remove(job.id);
-          setEditing(null);
+          closePanel();
           notify(`Deleted ${job.company}`, { label: "Undo", onClick: () => void restore(removed) });
         }}
       />
