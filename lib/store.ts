@@ -9,7 +9,7 @@ import { todayLocal } from "./date";
 import { applyPatch, byPosition, stampsApplied } from "./jobs";
 import { EMPTY_FIELDS, FIELD_KEYS, STATUSES, type Job, type JobFields, type JobPatch, type Status } from "./types";
 
-export type NewJob = Partial<JobFields> & { company: string; status?: Status };
+export type NewJob = Partial<JobFields> & { company: string; status?: Status; source_post_id?: string };
 
 /** Where to put a card in its column. */
 export type Placement = "top" | "end" | { before: string };
@@ -51,6 +51,7 @@ function sanitize(raw: unknown): Job | null {
   const now = new Date().toISOString();
   job.created_at = typeof r.created_at === "string" ? r.created_at : now;
   job.updated_at = typeof r.updated_at === "string" ? r.updated_at : job.created_at;
+  job.source_post_id = typeof r.source_post_id === "string" ? r.source_post_id : "";
   return job;
 }
 
@@ -114,6 +115,7 @@ export class LocalStorageJobRepository implements JobRepository {
         ...EMPTY_FIELDS,
         ...item,
         company: item.company.trim(),
+        source_post_id: item.source_post_id ?? "",
         id: newId(),
         status,
         position: -items.length + i, // ahead of everything already in the column
