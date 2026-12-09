@@ -2,7 +2,12 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v4.4 (current):** clicking any feed card opens the post's full details (`?post=<id>`):
+> **v4.5 (current):** the feed-post modal uses the job modal's layout (960px, two columns): the
+> post as read-only fields on the left; on the right the Application panel, dotted and dashed,
+> saying "Not on your board yet" with I applied / Save to board. On phones those two actions sit
+> in the bottom bar.
+>
+> **v4.4:** clicking any feed card opens the post's full details (`?post=<id>`):
 > location, experience, salary, posted, apply link, job description, with Open apply link / Save /
 > I applied. Once a post is on the member's board, clicking it opens their own copy instead. Home's
 > feed is "New jobs": only posts not yet saved or applied; the Job feed page lists every post.
