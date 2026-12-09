@@ -111,10 +111,10 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
             type="button"
             onClick={() => onOpenSaved(saved)}
             className="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface-2 px-2.5 text-[12px] font-medium text-muted hover:text-fg"
-            title="Open it on your board"
+            title="Open your copy on the board"
           >
             <StatusDot status={saved.status} />
-            {saved.status === "saved" ? "On your board" : STATUS_LABEL[saved.status]}
+            In {STATUS_LABEL[saved.status]}
             <Check className="size-3.5" />
           </button>
         ) : (
@@ -139,6 +139,7 @@ export function FeedPanel({
   search,
   grid,
   hint,
+  hideSaved,
   className,
 }: {
   /** Show only the first N, with a "See all" link. */
@@ -148,6 +149,8 @@ export function FeedPanel({
   /** Cards in a responsive grid (the Feed page) instead of one column. */
   grid?: boolean;
   hint?: string;
+  /** Leave out jobs the member already has on their board (used beside the board). */
+  hideSaved?: boolean;
   className?: string;
 }) {
   const { posts, savedFromFeed, seenBefore, savePost, openJob } = useApp();
@@ -157,8 +160,8 @@ export function FeedPanel({
 
   const visible = useMemo(() => {
     const at = new Date(now);
-    return posts.filter((p) => inRange(p, range, at) && matchesPost(p, query));
-  }, [posts, range, query, now]);
+    return posts.filter((p) => inRange(p, range, at) && matchesPost(p, query) && !(hideSaved && savedFromFeed.has(p.id)));
+  }, [posts, range, query, now, hideSaved, savedFromFeed]);
   const shown = limit ? visible.slice(0, limit) : visible;
 
   return (
@@ -188,7 +191,13 @@ export function FeedPanel({
 
       {shown.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-line-strong/70 px-4 py-8 text-center text-[13px] leading-5 text-muted">
-          {posts.length === 0 ? "No jobs posted yet. New posts from the VDSA team show up here." : query ? "No posts match your search." : "No posts in this period. Try “Recent”."}
+          {posts.length === 0
+            ? "No jobs posted yet. New posts from the VDSA team show up here."
+            : query
+              ? "No posts match your search."
+              : hideSaved && posts.some((p) => !savedFromFeed.has(p.id)) === false
+                ? "You've added every posted job to your board."
+                : "No new jobs in this period. Try “Recent”."}
         </div>
       ) : (
         <div className={cx("mt-3 grid grid-cols-1 gap-2", grid && "sm:grid-cols-2 xl:grid-cols-3")}>

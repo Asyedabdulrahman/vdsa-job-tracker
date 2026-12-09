@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { csvCell, jobsToCsv } from "./csv";
 import { todayLocal } from "./date";
 import { applyPatch, isFollowUpDue, isSafeHttpUrl, matchesQuery, withStatus } from "./jobs";
 import { LocalStorageJobRepository } from "./store";
@@ -61,22 +60,6 @@ describe("search and links", () => {
     expect(isSafeHttpUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeHttpUrl("www.a.com")).toBe(false);
     expect(isSafeHttpUrl("data:text/html,hi")).toBe(false);
-  });
-});
-
-describe("CSV export", () => {
-  it.each(["=HYPERLINK(\"x\")", "+1", "-2+3", "@SUM(A1)", "\tx", " =1", "＝1"])("neutralises %j", (v) => {
-    expect(csvCell(v).replace(/^"/, "").startsWith("'")).toBe(true);
-  });
-  it("quotes commas, quotes and newlines", () => {
-    expect(csvCell('a,"b"\nc')).toBe('"a,""b""\nc"');
-    expect(csvCell("plain")).toBe("plain");
-  });
-  it("writes a header and one row per job", () => {
-    const csv = jobsToCsv([job({ company: "=evil()", status: "applied" })]);
-    const [head, row] = csv.split("\r\n");
-    expect(head.startsWith("Company,Role,Status")).toBe(true);
-    expect(row.startsWith("'=evil(),,Applied")).toBe(true);
   });
 });
 

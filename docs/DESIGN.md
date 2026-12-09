@@ -87,7 +87,7 @@ Sheets become a 480px drawer from the right.
    *Applied on* with today. Delete is two-step (*Delete* → *Confirm delete*), then a toast offers
    **Undo** for 6s.
 4. **Search** filters all columns by company, role or location; counts follow the filter.
-5. **Export** downloads a CSV of every job (formula-injection safe).
+5. ~~Export CSV~~ removed in v4.3 (not needed).
 
 ## Empty states
 
