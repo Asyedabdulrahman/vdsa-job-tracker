@@ -19,13 +19,14 @@ import { useJobs } from "@/lib/useJobs";
 import { useToday } from "@/lib/useToday";
 import { EditSheet, type EditTarget } from "./EditSheet";
 import { ImportSheet } from "./ImportSheet";
+import { PostDetailSheet } from "./PostDetailSheet";
 import { Toast, cx, type ToastData } from "./ui";
 
 /**
  * Open panels live in the web address — `?job=<id>`, `?job=new`, `?paste=1` — so the browser's
- * Back button closes them, a job can be bookmarked, and a refresh keeps it open.
+ * Back button closes them (`?post=<id>` shows a feed post), a job can be bookmarked, and a refresh keeps it open.
  */
-const PANEL_PARAMS = ["job", "paste"];
+const PANEL_PARAMS = ["job", "paste", "post"];
 
 function writePanelUrl(params: Record<string, string> | null) {
   const url = new URL(window.location.href);
@@ -65,6 +66,8 @@ interface AppContextValue {
   openImport: (text?: string) => void;
   move: (job: Job, status: Status, placement: Placement) => void;
   savePost: (post: FeedPost, status?: Status, placement?: Placement) => void;
+  /** Show a feed post's full details, or the member's own copy if it's already on their board. */
+  openPost: (post: FeedPost) => void;
   notify: (message: string, action?: ToastData["action"]) => void;
 
   publishPosts: (items: NewPost[]) => Promise<void>;
@@ -100,6 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<Status>("saved");
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const [importing, setImporting] = useState<{ text: string } | null>(null);
+  const [viewingPost, setViewingPost] = useState<FeedPost | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const today = useToday();
@@ -110,10 +114,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   // Latest jobs/settings for messages computed after an async change.
-  const latest = useRef<{ jobs: Job[]; settings: GoalSettings | null }>({ jobs: [], settings: null });
+  const latest = useRef<{ jobs: Job[]; posts: FeedPost[]; settings: GoalSettings | null }>({ jobs: [], posts: [], settings: null });
   useEffect(() => {
-    latest.current = { jobs: store.jobs, settings };
-  }, [store.jobs, settings]);
+    latest.current = { jobs: store.jobs, posts: feed.posts, settings };
+  }, [store.jobs, feed.posts, settings]);
 
   const notify = useCallback((message: string, action?: ToastData["action"]) => setToast({ id: Date.now(), message, action }), []);
   const dismissToast = useCallback(() => setToast(null), []);
@@ -133,9 +137,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     writePanelUrl({ paste: "1" });
   }, []);
   const openJob = useCallback((job: Job) => {
+    setViewingPost(null);
     setEditing({ mode: "edit", job });
     writePanelUrl({ job: job.id });
   }, []);
+  const openPost = useCallback(
+    (post: FeedPost) => {
+      const mine = latest.current.jobs.find((j) => j.source_post_id === post.id);
+      if (mine) return openJob(mine);
+      setViewingPost(post);
+      writePanelUrl({ post: post.id });
+    },
+    [openJob],
+  );
 
   /** Close whichever panel is open; goes Back when we added the history entry. */
   const closePanel = useCallback(() => {
@@ -144,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     } else {
       setEditing(null);
       setImporting(null);
+      setViewingPost(null);
       writePanelUrl(null);
     }
   }, []);
@@ -231,7 +246,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Keep the panels in step with the address: Back/Forward, and opening a bookmarked link.
   useEffect(() => {
-    if (!store.ready) return;
+    if (!store.ready || !feed.ready) return;
     const sync = () => {
       const params = new URL(window.location.href).searchParams;
       const jobId = params.get("job");
@@ -241,6 +256,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         setEditing(job ? { mode: "edit", job } : null);
       } else setEditing(null);
       setImporting((i) => (params.get("paste") ? (i ?? { text: "" }) : null));
+      const postId = params.get("post");
+      setViewingPost(postId ? (latest.current.posts.find((p) => p.id === postId) ?? null) : null);
     };
     const frame = requestAnimationFrame(sync);
     window.addEventListener("popstate", sync);
@@ -248,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
       window.removeEventListener("popstate", sync);
     };
-  }, [store.ready]);
+  }, [store.ready, feed.ready]);
 
   const goToBoard = useCallback(
     (status: Status) => {
@@ -325,6 +342,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     openImport,
     move,
     savePost,
+    openPost,
     notify,
     publishPosts,
     updatePost,
@@ -506,6 +524,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <TabLink href="/board" icon={<Kanban className="size-5" />} label="Board" active={isActive("/board")} />
           </div>
         </nav>
+
+        <PostDetailSheet
+          post={viewingPost}
+          onClose={closePanel}
+          onSave={(post, status) => {
+            closePanel();
+            savePost(post, status);
+          }}
+        />
 
         <ImportSheet open={!!importing} initialText={importing?.text} existing={store.jobs} onClose={closePanel} onAdd={addJobs} />
 
