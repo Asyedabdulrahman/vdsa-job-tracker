@@ -11,6 +11,8 @@ import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/
 import { countsAsApplication } from "@/lib/jobs";
 import { useGoalSettings, type GoalSettings } from "@/lib/settings";
 import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
+
+const RAIL_WIDTH = 48;
 import type { NewJob, Placement } from "@/lib/store";
 import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { useFeed } from "@/lib/useFeed";
@@ -382,82 +384,98 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={value}>
       <div className="flex min-h-dvh bg-bg">
-        {/* Desktop side menu: can be hidden, and resized by dragging its edge. */}
-        {sidebar.collapsed ? (
-          <div className="sticky top-0 hidden h-dvh w-12 shrink-0 justify-center pt-3.5 md:flex">
-            <button
-              type="button"
-              onClick={() => sidebar.setCollapsed(false)}
-              aria-label="Show sidebar"
-              title="Show sidebar  ( [ )"
-              className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-black/[0.05] hover:text-fg"
-            >
-              <PanelLeftOpen className="size-[18px]" />
-            </button>
-          </div>
-        ) : (
+        {/* Desktop side menu: slides closed to a slim rail, and resizes by dragging its edge. */}
         <aside
-          style={{ width: dragWidth ?? sidebar.width }}
-          className="scroll-thin sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto px-3 py-4 md:flex"
+          style={{ width: sidebar.collapsed ? RAIL_WIDTH : (dragWidth ?? sidebar.width) }}
+          className={cx(
+            "sticky top-0 hidden h-dvh shrink-0 overflow-hidden md:block",
+            dragWidth === null && "transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
+          )}
         >
-          <div className="flex items-center justify-between">
-            <Brand />
+          <div
+            inert={sidebar.collapsed}
+            style={{ width: dragWidth ?? sidebar.width }}
+            className={cx(
+              "scroll-thin flex h-full flex-col overflow-y-auto overflow-x-hidden px-3 py-4 transition-opacity duration-200",
+              sidebar.collapsed && "opacity-0",
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <Brand />
+              <button
+                type="button"
+                onClick={() => sidebar.setCollapsed(true)}
+                aria-label="Hide sidebar"
+                title="Hide sidebar  ( [ )"
+                className="-mr-1 flex size-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-black/[0.05] hover:text-fg"
+              >
+                <PanelLeftClose className="size-[18px]" />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => sidebar.setCollapsed(true)}
-              aria-label="Hide sidebar"
-              title="Hide sidebar  ( [ )"
-              className="-mr-1 flex size-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-black/[0.05] hover:text-fg"
+              onClick={() => newJob()}
+              className="mt-5 flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[13px] font-medium text-fg shadow-sm transition-colors hover:border-line-strong"
             >
-              <PanelLeftClose className="size-[18px]" />
+              <Plus className="size-4" />
+              New job
+              <kbd className="ml-auto rounded border border-line bg-surface px-1.5 font-mono text-[10px] text-muted">N</kbd>
             </button>
+
+            <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
+              <NavLink href="/" icon={<HomeIcon className="size-4" />} label="Home" active={isActive("/")} />
+              <NavLink href="/feed" icon={<Newspaper className="size-4" />} label="Job feed" active={isActive("/feed")} count={feed.posts.length || undefined} />
+              <NavLink href="/board" icon={<Kanban className="size-4" />} label="My board" active={isActive("/board")} count={store.jobs.length || undefined} />
+            </nav>
+            <div className="my-3 h-px bg-line" />
+            <nav className="flex flex-col gap-0.5" aria-label="Actions">
+              <NavButton icon={<ClipboardPaste className="size-4" />} label="Paste job posts" onClick={() => openImport()} />
+              <NavButton icon={<Download className="size-4" />} label="Export CSV" onClick={exportCsv} disabled={!hasJobs} />
+            </nav>
+            <div className="my-3 h-px bg-line" />
+            <nav className="flex flex-col gap-0.5" aria-label="Admin">
+              <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
+            </nav>
+            <p className="mt-auto pt-4 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
           </div>
+
           <button
             type="button"
-            onClick={() => newJob()}
-            className="mt-5 flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[13px] font-medium text-fg shadow-sm transition-colors hover:border-line-strong"
+            onClick={() => sidebar.setCollapsed(false)}
+            aria-label="Show sidebar"
+            title="Show sidebar  ( [ )"
+            tabIndex={sidebar.collapsed ? 0 : -1}
+            aria-hidden={!sidebar.collapsed}
+            className={cx(
+              "absolute left-2 top-3.5 flex size-8 items-center justify-center rounded-lg text-muted transition-[opacity,background-color,color] duration-200 hover:bg-black/[0.05] hover:text-fg",
+              sidebar.collapsed ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
+            )}
           >
-            <Plus className="size-4" />
-            New job
-            <kbd className="ml-auto rounded border border-line bg-surface px-1.5 font-mono text-[10px] text-muted">N</kbd>
+            <PanelLeftOpen className="size-[18px]" />
           </button>
 
-          <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
-            <NavLink href="/" icon={<HomeIcon className="size-4" />} label="Home" active={isActive("/")} />
-            <NavLink href="/feed" icon={<Newspaper className="size-4" />} label="Job feed" active={isActive("/feed")} count={feed.posts.length || undefined} />
-            <NavLink href="/board" icon={<Kanban className="size-4" />} label="My board" active={isActive("/board")} count={store.jobs.length || undefined} />
-          </nav>
-          <div className="my-3 h-px bg-line" />
-          <nav className="flex flex-col gap-0.5" aria-label="Actions">
-            <NavButton icon={<ClipboardPaste className="size-4" />} label="Paste job posts" onClick={() => openImport()} />
-            <NavButton icon={<Download className="size-4" />} label="Export CSV" onClick={exportCsv} disabled={!hasJobs} />
-          </nav>
-          <div className="my-3 h-px bg-line" />
-          <nav className="flex flex-col gap-0.5" aria-label="Admin">
-            <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
-          </nav>
-          <p className="mt-auto pt-4 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize sidebar"
-            aria-valuenow={sidebar.width}
-            tabIndex={0}
-            title="Drag to resize · double-click to reset"
-            onPointerDown={startResize}
-            onDoubleClick={() => sidebar.setWidth(SIDEBAR_DEFAULT)}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                e.preventDefault();
-                sidebar.setWidth(sidebar.width + (e.key === "ArrowRight" ? 16 : -16));
-              }
-            }}
-            className="group absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none"
-          >
-            <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-fg/40 group-active:bg-fg/40" />
-          </div>
+          {!sidebar.collapsed && (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize sidebar"
+              aria-valuenow={sidebar.width}
+              tabIndex={0}
+              title="Drag to resize · double-click to reset"
+              onPointerDown={startResize}
+              onDoubleClick={() => sidebar.setWidth(SIDEBAR_DEFAULT)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  sidebar.setWidth(sidebar.width + (e.key === "ArrowRight" ? 16 : -16));
+                }
+              }}
+              className="group absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none"
+            >
+              <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-fg/40 group-active:bg-fg/40" />
+            </div>
+          )}
         </aside>
-        )}
 
         {/* Main raised panel */}
         <main className="min-w-0 flex-1 md:py-2 md:pr-2">

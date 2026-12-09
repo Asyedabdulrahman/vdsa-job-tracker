@@ -43,7 +43,7 @@ export function BoardView() {
   );
 
   return (
-    <section className="flex flex-1 flex-col px-4 pt-4 md:px-6 md:pt-5">
+    <section className="flex flex-1 flex-col px-4 pt-4 md:h-[calc(100dvh-1rem-2px)] md:flex-none md:px-6 md:pb-5 md:pt-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex items-center gap-4">
           <h1 className="text-[20px] font-semibold tracking-[-0.02em]">My board</h1>
@@ -92,14 +92,14 @@ export function BoardView() {
         </p>
       )}
 
-      <div className="mt-4 flex min-h-0 flex-1 gap-4">
+      <div className="mt-4 flex min-h-0 flex-1 gap-3">
         {showFeed && (
-          <aside className="scroll-thin sticky top-2 hidden max-h-[calc(100dvh-7rem)] w-[272px] shrink-0 overflow-y-auto rounded-xl border border-line bg-surface-2/40 p-2.5 lg:block">
+          <aside className="scroll-thin hidden w-[272px] shrink-0 overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-surface-2/40 p-2.5 lg:block">
             <ColumnTitle title="Job feed" count={posts.length} className="px-0.5" />
             <FeedPanel draggable hint="Drag a job onto a column, or tap Save." />
           </aside>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-h-0 min-w-0 flex-1">
           <Board columns={columns} today={today} searching={!!query} activeTab={tab} onOpen={openJob} onMove={move} onDropPost={onDropPost} />
         </div>
       </div>
