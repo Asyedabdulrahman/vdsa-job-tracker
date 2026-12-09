@@ -90,7 +90,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove, on
   const onStatusChange = useCallback((job: Job, status: Status) => onMove(job, status, "top"), [onMove]);
 
   return (
-    <div className="scroll-thin flex gap-2.5 md:overflow-x-auto md:pb-6">
+    <div className="scroll-thin flex gap-2.5 md:h-full md:overflow-x-auto">
         {STATUSES.map((status) => {
           const jobs = columns[status];
           const isTarget = target?.status === status;
@@ -104,7 +104,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove, on
               }}
               onDrop={(e) => onColumnDrop(e, status)}
               className={cx(
-                "w-full flex-col md:flex md:w-[248px] md:shrink-0 md:rounded-xl md:border md:p-2 md:transition-colors xl:w-auto xl:min-w-[200px] xl:flex-1",
+                "w-full flex-col md:flex md:min-h-0 md:w-auto md:min-w-[188px] md:flex-1 md:basis-0 md:rounded-xl md:border md:p-2 md:transition-colors",
                 status === activeTab ? "flex" : "hidden",
                 isTarget ? "md:border-line-strong md:bg-surface-2" : "md:border-transparent md:bg-surface-2/70",
               )}
@@ -115,7 +115,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove, on
                 <span className="text-xs tabular-nums text-subtle">{jobs.length}</span>
               </header>
 
-              <div className="flex min-h-24 flex-col gap-2.5 md:gap-2">
+              <div className="scroll-thin flex min-h-24 flex-col gap-2.5 md:-mr-1 md:min-h-0 md:flex-1 md:gap-2 md:overflow-y-auto md:overflow-x-hidden md:pr-1">
                 {jobs.map((job) => (
                   <div key={job.id}>
                     {isTarget && target.before === job.id && <DropLine />}
@@ -134,7 +134,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove, on
                 {jobs.length === 0 && (
                   <div
                     className={cx(
-                      "flex flex-1 items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center text-[13px] leading-5 text-muted",
+                      "flex items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center text-[13px] leading-5 text-muted",
                       isTarget ? "border-fg/40 text-fg" : "border-line",
                     )}
                   >

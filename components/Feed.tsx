@@ -69,7 +69,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
       onDragStart={canDrag ? onDragStart : undefined}
       aria-label={`${post.company}${post.role ? `, ${post.role}` : ""}`}
       className={cx(
-        "group rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow]",
+        "group min-w-0 rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[border-color,box-shadow]",
         canDrag && "hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.12)] md:cursor-grab md:active:cursor-grabbing",
       )}
     >
@@ -191,7 +191,7 @@ export function FeedPanel({
           {posts.length === 0 ? "No jobs posted yet. New posts from the VDSA team show up here." : query ? "No posts match your search." : "No posts in this period. Try “Recent”."}
         </div>
       ) : (
-        <div className={cx("mt-3 grid gap-2", grid && "sm:grid-cols-2 xl:grid-cols-3")}>
+        <div className={cx("mt-3 grid grid-cols-1 gap-2", grid && "sm:grid-cols-2 xl:grid-cols-3")}>
           {shown.map((post) => (
             <FeedCard
               key={post.id}
