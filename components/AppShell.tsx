@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardPaste, Download, Home as HomeIcon, Kanban, Newspaper, Plus, ShieldCheck } from "lucide-react";
+import { ClipboardPaste, Download, Home as HomeIcon, Kanban, Newspaper, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -10,6 +10,7 @@ import type { FeedPost, NewPost, PostPatch } from "@/lib/feed";
 import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
 import { countsAsApplication } from "@/lib/jobs";
 import { useGoalSettings, type GoalSettings } from "@/lib/settings";
+import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
 import type { NewJob, Placement } from "@/lib/store";
 import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { useFeed } from "@/lib/useFeed";
@@ -336,15 +337,81 @@ export function AppShell({ children }: { children: ReactNode }) {
     deletePost,
   };
 
+  const sidebar = useSidebar();
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const { setWidth: saveWidth, setCollapsed, collapsed } = sidebar;
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebar.width;
+    let latestW = startW;
+    const onMove = (ev: PointerEvent) => {
+      latestW = clampWidth(startW + ev.clientX - startX);
+      setDragWidth(latestW);
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      saveWidth(latestW);
+      setDragWidth(null);
+    };
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  // "[" toggles the sidebar.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key !== "[" || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      setCollapsed(!collapsed);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [collapsed, setCollapsed]);
+
   const hasJobs = store.jobs.length > 0;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
     <AppContext.Provider value={value}>
       <div className="flex min-h-dvh bg-bg">
-        {/* Desktop side menu */}
-        <aside className="sticky top-0 hidden h-dvh w-[216px] shrink-0 flex-col px-3 py-4 md:flex">
-          <Brand />
+        {/* Desktop side menu: can be hidden, and resized by dragging its edge. */}
+        {sidebar.collapsed ? (
+          <div className="sticky top-0 hidden h-dvh w-12 shrink-0 justify-center pt-3.5 md:flex">
+            <button
+              type="button"
+              onClick={() => sidebar.setCollapsed(false)}
+              aria-label="Show sidebar"
+              title="Show sidebar  ( [ )"
+              className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-black/[0.05] hover:text-fg"
+            >
+              <PanelLeftOpen className="size-[18px]" />
+            </button>
+          </div>
+        ) : (
+        <aside
+          style={{ width: dragWidth ?? sidebar.width }}
+          className="scroll-thin sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto px-3 py-4 md:flex"
+        >
+          <div className="flex items-center justify-between">
+            <Brand />
+            <button
+              type="button"
+              onClick={() => sidebar.setCollapsed(true)}
+              aria-label="Hide sidebar"
+              title="Hide sidebar  ( [ )"
+              className="-mr-1 flex size-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-black/[0.05] hover:text-fg"
+            >
+              <PanelLeftClose className="size-[18px]" />
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => newJob()}
@@ -369,8 +436,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav className="flex flex-col gap-0.5" aria-label="Admin">
             <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
           </nav>
-          <p className="mt-auto px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
+          <p className="mt-auto pt-4 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize sidebar"
+            aria-valuenow={sidebar.width}
+            tabIndex={0}
+            title="Drag to resize · double-click to reset"
+            onPointerDown={startResize}
+            onDoubleClick={() => sidebar.setWidth(SIDEBAR_DEFAULT)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                sidebar.setWidth(sidebar.width + (e.key === "ArrowRight" ? 16 : -16));
+              }
+            }}
+            className="group absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none"
+          >
+            <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-fg/40 group-active:bg-fg/40" />
+          </div>
         </aside>
+        )}
 
         {/* Main raised panel */}
         <main className="min-w-0 flex-1 md:py-2 md:pr-2">

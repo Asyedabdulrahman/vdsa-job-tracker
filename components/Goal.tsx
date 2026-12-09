@@ -40,7 +40,7 @@ export function GoalCard({ progress, onGoalChange }: { progress: GoalProgress; o
   const { done, goal, sprint, today, dailyTarget, streak } = progress;
   const todayDone = today >= dailyTarget;
   return (
-    <section aria-label="Application goal" className="rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <section aria-label="Application goal" className="@container rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       <div className="flex items-center gap-3.5">
         <GoalRing done={done} goal={goal} size={64} stroke={6}>
           <div className="text-center leading-none" role="img" aria-label={`${done} of ${goal} applications this sprint`}>
@@ -66,12 +66,12 @@ export function GoalCard({ progress, onGoalChange }: { progress: GoalProgress; o
           </div>
         </div>
 
-        <div className="hidden flex-col items-end gap-1 self-start sm:flex">
+        <div className="hidden shrink-0 flex-col items-end gap-1 self-start @lg:flex">
           <span className="text-[11px] text-subtle">Goal / 30 days</span>
           <GoalPicker goal={goal} onChange={onGoalChange} />
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 sm:hidden">
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 @lg:hidden">
         <span className="text-[12px] text-muted">Goal per 30 days</span>
         <GoalPicker goal={goal} onChange={onGoalChange} />
       </div>
@@ -122,16 +122,15 @@ export function ApplyNext({ saved, today, onApplied, onOpen }: { saved: Job[]; t
 
   return (
     <section aria-label="Apply next" className="rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[12px] font-medium text-muted">Apply next</h2>
-        <span className="text-[11.5px] text-subtle tabular-nums">
+      <div className="flex items-start gap-3">
+        <button type="button" onClick={() => onOpen(job)} className="block min-w-0 flex-1 text-left">
+          <p className="text-[15px] font-semibold tracking-tight">{job.company}</p>
+          {job.role && <p className="text-[13px] leading-5 text-fg/80">{job.role}</p>}
+        </button>
+        <span className="shrink-0 pt-0.5 text-[11.5px] tabular-nums text-subtle">
           {(skip % saved.length) + 1} of {saved.length} saved
         </span>
       </div>
-      <button type="button" onClick={() => onOpen(job)} className="mt-1.5 block w-full text-left">
-        <p className="text-[15px] font-semibold tracking-tight">{job.company}</p>
-        {job.role && <p className="text-[13px] leading-5 text-fg/80">{job.role}</p>}
-      </button>
       <p className="mt-1.5 text-[12px] text-muted">
         {ageText}
         {age >= 5 && <span className="text-amber-700"> · openings often close in 2–3 weeks</span>}
