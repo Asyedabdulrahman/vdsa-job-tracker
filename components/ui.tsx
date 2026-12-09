@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, X } from "lucide-react";
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Status } from "@/lib/types";
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -202,45 +202,61 @@ export function Sheet({
 
 export interface ToastData {
   id: number;
-  message: string;
+  /** What happened, in a few words. */
+  title: string;
+  /** What it means for you (optional second line). */
+  detail?: string;
   action?: { label: string; onClick: () => void };
 }
 
 export function Toast({ toast, onDismiss, raised }: { toast: ToastData | null; onDismiss: () => void; raised?: boolean }) {
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(onDismiss, toast.action ? 6000 : 3000);
+    if (!toast || paused) return;
+    const t = setTimeout(onDismiss, toast.action ? 8000 : 5000);
     return () => clearTimeout(t);
-  }, [toast, onDismiss]);
+  }, [toast, paused, onDismiss]);
 
   return (
     <div
       aria-live="polite"
       className={cx(
         "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 transition-[padding]",
-        raised ? "pb-[calc(5rem+env(safe-area-inset-bottom))]" : "pb-[max(1rem,env(safe-area-inset-bottom))]",
+        raised ? "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-6" : "pb-[max(1rem,env(safe-area-inset-bottom))]",
       )}
     >
       {toast && (
         <div
           key={toast.id}
-          className="pointer-events-auto flex animate-toast-in items-center gap-3 rounded-xl bg-zinc-900 py-2.5 pl-4 pr-2 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900"
+          role="status"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          className="pointer-events-auto flex w-full max-w-[420px] animate-toast-in items-start gap-3 rounded-xl bg-zinc-900 py-3 pl-4 pr-2 text-white shadow-xl shadow-black/20"
         >
-          <span className="line-clamp-2 max-w-[calc(100vw-7rem)] leading-5 md:max-w-md">{toast.message}</span>
-          {toast.action ? (
+          <div className="min-w-0 flex-1 py-0.5">
+            <p className="text-[14px] font-semibold leading-5">{toast.title}</p>
+            {toast.detail && <p className="mt-0.5 text-[13px] leading-5 text-white/70">{toast.detail}</p>}
+          </div>
+          {toast.action && (
             <button
               type="button"
               onClick={() => {
                 toast.action!.onClick();
                 onDismiss();
               }}
-              className="rounded-md px-2.5 py-1 font-semibold text-sky-300 hover:bg-white/10 dark:text-sky-700 dark:hover:bg-black/5"
+              className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-sky-300 hover:bg-white/10"
             >
               {toast.action.label}
             </button>
-          ) : (
-            <span className="w-1" />
           )}
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Close message"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <X className="size-4" />
+          </button>
         </div>
       )}
     </div>
