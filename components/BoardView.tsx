@@ -13,7 +13,8 @@ import { ColumnTitle } from "./HomeView";
 import { Button, cx, inputClass } from "./ui";
 
 export function BoardView() {
-  const { jobs, today, progress, posts, query, setQuery, tab, setTab, searchRef, openJob, newJob, move, savePost } = useApp();
+  const { jobs, today, progress, posts, savedFromFeed, query, setQuery, tab, setTab, searchRef, openJob, newJob, move, savePost } = useApp();
+  const newCount = posts.filter((p) => !savedFromFeed.has(p.id)).length;
   const [showFeed, setShowFeed] = useState(true);
 
   // "/" from another page lands here with ?focus=search.
@@ -95,8 +96,8 @@ export function BoardView() {
       <div className="mt-4 flex min-h-0 flex-1 gap-3">
         {showFeed && (
           <aside className="scroll-thin hidden w-[272px] shrink-0 overflow-y-auto overflow-x-hidden rounded-xl border border-line bg-surface-2/40 p-2.5 lg:block">
-            <ColumnTitle title="Job feed" count={posts.length} className="px-0.5" />
-            <FeedPanel draggable hint="Drag a job onto a column, or tap Save." />
+            <ColumnTitle title="New jobs" count={newCount} className="px-0.5" />
+            <FeedPanel draggable hideSaved hint="Jobs you haven't added yet. Drag one onto a column, or tap Save." />
           </aside>
         )}
         <div className="min-h-0 min-w-0 flex-1">

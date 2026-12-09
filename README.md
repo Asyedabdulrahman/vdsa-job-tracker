@@ -8,7 +8,7 @@ Phase 1 is UI only: no backend, no auth. Data lives in the browser's `localStora
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # parser, CSV, status rules and store tests (Vitest)
+npm test           # parser, feed, goal, status rules and store tests (Vitest)
 npm run lint
 npm run typecheck
 ```
@@ -22,7 +22,6 @@ npm run typecheck
 | `lib/useJobs.ts`     | React hook over the repository — the only thing components talk to         |
 | `lib/parser.ts`      | Job-post parser and duplicate detection                                    |
 | `lib/jobs.ts`        | Domain rules: applied-date stamping, follow-up due, search, safe links     |
-| `lib/csv.ts`         | CSV export with formula-injection guard                                    |
 | `lib/feed.ts`        | Shared job feed: `FeedRepository`, sample posts, date filters, "time ago"  |
 | `lib/useFeed.ts`     | React hook over the feed, plus the "New since last visit" rule             |
 | `app/(app)/`         | Routes: `/` Home, `/board`, `/feed`, `/admin`, sharing one layout          |

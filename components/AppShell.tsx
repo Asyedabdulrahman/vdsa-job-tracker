@@ -1,10 +1,9 @@
 "use client";
 
-import { ClipboardPaste, Download, Home as HomeIcon, Kanban, Newspaper, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck } from "lucide-react";
+import { ClipboardPaste, Home as HomeIcon, Kanban, Newspaper, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { downloadCsv, jobsToCsv } from "@/lib/csv";
 import { todayLocal } from "@/lib/date";
 import type { FeedPost, NewPost, PostPatch } from "@/lib/feed";
 import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
@@ -14,7 +13,7 @@ import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
 
 const RAIL_WIDTH = 48;
 import type { NewJob, Placement } from "@/lib/store";
-import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
+import { STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { useFeed } from "@/lib/useFeed";
 import { useJobs } from "@/lib/useJobs";
 import { useToday } from "@/lib/useToday";
@@ -66,7 +65,6 @@ interface AppContextValue {
   openImport: (text?: string) => void;
   move: (job: Job, status: Status, placement: Placement) => void;
   savePost: (post: FeedPost, status?: Status, placement?: Placement) => void;
-  exportCsv: () => void;
   notify: (message: string, action?: ToastData["action"]) => void;
 
   publishPosts: (items: NewPost[]) => Promise<void>;
@@ -268,11 +266,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     notify(`Added ${items.length} ${items.length === 1 ? "job" : "jobs"} to Saved`);
   };
 
-  const exportCsv = useCallback(() => {
-    const all = [...latest.current.jobs].sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || a.position - b.position);
-    downloadCsv(`vdsa-jobs-${todayLocal()}.csv`, jobsToCsv(all));
-    notify(`Exported ${all.length} ${all.length === 1 ? "job" : "jobs"}`);
-  }, [notify]);
 
   // --- Admin actions -------------------------------------------------------
   const { publish, update: updateFeedPost, remove: removePost, restore: restorePost } = feed;
@@ -332,7 +325,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     openImport,
     move,
     savePost,
-    exportCsv,
     notify,
     publishPosts,
     updatePost,
@@ -378,7 +370,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [collapsed, setCollapsed]);
 
-  const hasJobs = store.jobs.length > 0;
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
@@ -430,7 +421,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="my-3 h-px bg-line" />
             <nav className="flex flex-col gap-0.5" aria-label="Actions">
               <NavButton icon={<ClipboardPaste className="size-4" />} label="Paste job posts" onClick={() => openImport()} />
-              <NavButton icon={<Download className="size-4" />} label="Export CSV" onClick={exportCsv} disabled={!hasJobs} />
             </nav>
             <div className="my-3 h-px bg-line" />
             <nav className="flex flex-col gap-0.5" aria-label="Admin">
@@ -487,11 +477,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <button type="button" onClick={() => openImport()} aria-label="Paste job posts" className="rounded-lg p-2 text-muted hover:text-fg">
                   <ClipboardPaste className="size-[18px]" />
                 </button>
-                {hasJobs && (
-                  <button type="button" onClick={exportCsv} aria-label="Export CSV" className="rounded-lg p-2 text-muted hover:text-fg">
-                    <Download className="size-[18px]" />
-                  </button>
-                )}
                 <Link href="/admin" aria-label="Admin" className="rounded-lg p-2 text-muted hover:text-fg">
                   <ShieldCheck className="size-[18px]" />
                 </Link>
