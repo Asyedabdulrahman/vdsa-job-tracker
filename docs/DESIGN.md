@@ -5,7 +5,9 @@ Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 > **v3 (current):** light gray and white, same layout as the v2 Conhigh-style shell. Light gray
 > frame and side menu (`#f0f0ee`), white main panel and cards, gray columns (`#f4f4f2`), near-black
 > text and primary buttons (`#18181b`), Geist throughout, semibold for headlines. Colour only for
-> status dots and the follow-up badge/border. Desktop: side menu + panel. Phone: bottom bar
+> status dots and the follow-up badge/border. Panels (edit, new job, paste) are a centered modal on
+> desktop and a full-screen page with a back arrow on phones; the open panel is in the URL
+> (`?job=<id>`, `?job=new`, `?paste=1`). Desktop: side menu + panel. Phone: bottom bar
 > (Home · Board · + · Paste). Screens: Home and Board.
 
 ## Principles

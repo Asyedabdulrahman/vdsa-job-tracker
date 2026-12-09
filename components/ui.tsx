@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { Status } from "@/lib/types";
 
@@ -68,17 +68,19 @@ export function Field({
   label,
   hint,
   className,
+  hideLabel,
   children,
 }: {
   label: string;
   hint?: ReactNode;
   className?: string;
+  hideLabel?: boolean;
   children: (id: string) => ReactNode;
 }) {
   const id = useId();
   return (
     <div className={cx("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-[13px] font-medium text-muted">
+      <label htmlFor={id} className={cx("text-[13px] font-medium text-muted", hideLabel && "sr-only")}>
         {label}
       </label>
       {children(id)}
@@ -104,7 +106,7 @@ export function Chip({ tone = "neutral", children }: { tone?: "neutral" | "amber
 }
 
 // ---------------------------------------------------------------------------
-// Sheet: bottom sheet on phones, right-hand drawer from md up.
+// Sheet: a full-screen page on phones, a centered pop-up (modal) from md up.
 
 export function Sheet({
   open,
@@ -122,6 +124,7 @@ export function Sheet({
   subtitle?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
+  /** 960px wide on desktop instead of 720px. */
   wide?: boolean;
   /** Content renders its own sticky action bar flush with the bottom edge. */
   flush?: boolean;
@@ -153,8 +156,8 @@ export function Sheet({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-40">
-      <div className="absolute inset-0 animate-fade-in bg-black/30 backdrop-blur-[2px] dark:bg-black/60" onClick={onClose} />
+    <div className="fixed inset-0 z-40 md:flex md:items-center md:justify-center md:p-6">
+      <div className="absolute inset-0 hidden animate-fade-in bg-black/35 backdrop-blur-[2px] md:block" onClick={onClose} />
       <div
         ref={panel}
         role="dialog"
@@ -162,25 +165,28 @@ export function Sheet({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cx(
-          "absolute flex flex-col border-line bg-panel shadow-2xl outline-none",
-          "inset-x-0 bottom-0 max-h-[92dvh] animate-sheet-up rounded-t-2xl border-t",
-          "md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:animate-sheet-left md:rounded-none md:border-l md:border-line",
-          wide ? "md:w-[560px]" : "md:w-[480px]",
+          "relative flex h-full w-full flex-col bg-panel outline-none",
+          "animate-sheet-up md:h-auto md:max-h-[min(88dvh,900px)] md:animate-modal-in md:rounded-2xl md:border md:border-line md:shadow-2xl",
+          wide ? "md:max-w-[960px]" : "md:max-w-[720px]",
         )}
       >
-        <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong md:hidden" aria-hidden />
-        <header className="flex shrink-0 items-start justify-between gap-3 px-5 pt-3 pb-3 md:pt-5">
-          <div className="min-w-0">
-            <h2 id={titleId} className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em]">
+        <header className="flex shrink-0 items-start gap-2 border-b border-line px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:gap-3 md:border-b-0 md:px-6 md:pb-2 md:pt-5">
+          <Button variant="ghost" size="icon" className="size-10 shrink-0 md:hidden" onClick={onClose} aria-label="Back">
+            <ArrowLeft className="size-5" />
+          </Button>
+          <div className="min-w-0 flex-1 pt-1.5 md:pt-0">
+            <h2 id={titleId} className="truncate text-[18px] font-semibold leading-tight tracking-[-0.02em] md:text-[22px]">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 truncate text-[13px] text-muted md:whitespace-normal">{subtitle}</p>}
           </div>
-          <Button variant="ghost" size="icon" className="-mr-2 -mt-1 size-9" onClick={onClose} aria-label="Close">
-            <X className="size-[18px]" />
-          </Button>
+          <div className="-mr-2 -mt-1 hidden shrink-0 md:block">
+            <Button variant="ghost" size="icon" className="size-9" onClick={onClose} aria-label="Close">
+              <X className="size-[18px]" />
+            </Button>
+          </div>
         </header>
-        <div className={cx("scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5", !flush && "pb-5")}>{children}</div>
+        <div className={cx("scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pt-4 md:px-6 md:pt-3", !flush && "pb-5")}>{children}</div>
         {footer && (
           <footer className="flex shrink-0 items-center gap-2 border-t border-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             {footer}
