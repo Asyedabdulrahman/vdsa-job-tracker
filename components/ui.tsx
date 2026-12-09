@@ -220,7 +220,7 @@ export function Toast({ toast, onDismiss, raised }: { toast: ToastData | null; o
           key={toast.id}
           className="pointer-events-auto flex animate-toast-in items-center gap-3 rounded-xl bg-zinc-900 py-2.5 pl-4 pr-2 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-900"
         >
-          <span className="max-w-[calc(100vw-9rem)] truncate md:max-w-md">{toast.message}</span>
+          <span className="line-clamp-2 max-w-[calc(100vw-7rem)] leading-5 md:max-w-md">{toast.message}</span>
           {toast.action ? (
             <button
               type="button"

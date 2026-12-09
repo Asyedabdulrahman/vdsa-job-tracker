@@ -3,16 +3,20 @@
 import { ClipboardPaste, Download, Home as HomeIcon, Kanban, Plus, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { downloadCsv, jobsToCsv } from "@/lib/csv";
-import { byPosition, isFollowUpDue, matchesQuery } from "@/lib/jobs";
+import { todayLocal } from "@/lib/date";
+import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
+import { byPosition, countsAsApplication, isFollowUpDue, matchesQuery } from "@/lib/jobs";
+import { useGoalSettings, type GoalSettings } from "@/lib/settings";
 import type { NewJob, Placement } from "@/lib/store";
 import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { useJobs } from "@/lib/useJobs";
 import { useToday } from "@/lib/useToday";
 import { Board, StatusTabs } from "./Board";
 import { EditSheet, type EditTarget } from "./EditSheet";
+import { ApplyNext, GoalCard, GoalChip } from "./Goal";
 import { ImportSheet, SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
-import { Button, StatusDot, Toast, cx, inputClass, type ToastData } from "./ui";
+import { Button, Toast, cx, inputClass, type ToastData } from "./ui";
 
 type View = "home" | "board";
 
@@ -26,6 +30,17 @@ export function Tracker() {
   const [toast, setToast] = useState<ToastData | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const today = useToday();
+  const { settings, setGoal } = useGoalSettings(today);
+  const progress = useMemo(
+    () => (settings && today ? goalProgress(store.jobs, settings.goal, settings.sprintStart, today) : null),
+    [store.jobs, settings, today],
+  );
+
+  // Latest jobs/settings for messages computed after an async change.
+  const latest = useRef<{ jobs: Job[]; settings: GoalSettings | null }>({ jobs: [], settings: null });
+  useEffect(() => {
+    latest.current = { jobs: store.jobs, settings };
+  }, [store.jobs, settings]);
 
   const notify = useCallback((message: string, action?: ToastData["action"]) => setToast({ id: Date.now(), message, action }), []);
   const dismissToast = useCallback(() => setToast(null), []);
@@ -62,15 +77,33 @@ export function Tracker() {
 
   const { move: storeMove, createMany, update, remove, restore } = store;
 
+  /** Celebrate a new application, or soften a rejection. Returns false if there was nothing to say. */
+  const announce = useCallback(
+    (before: Pick<Job, "status" | "applied_on">, after: Job): boolean => {
+      const s = latest.current.settings;
+      if (s && !countsAsApplication(before) && countsAsApplication(after)) {
+        const jobs = latest.current.jobs.some((j) => j.id === after.id)
+          ? latest.current.jobs.map((j) => (j.id === after.id ? after : j))
+          : [...latest.current.jobs, after];
+        notify(`${after.company} — ${celebration(goalProgress(jobs, s.goal, s.sprintStart, todayLocal()))}`);
+        return true;
+      }
+      if (after.status === "closed" && before.status !== "closed" && countsAsApplication(after)) {
+        notify(REJECTION_NOTE);
+        return true;
+      }
+      return false;
+    },
+    [notify],
+  );
+
   const move = useCallback(
     (job: Job, status: Status, placement: Placement) => {
       void storeMove(job.id, status, placement).then((moved) => {
-        if (job.status !== status) {
-          notify(`${job.company} → ${STATUS_LABEL[status]}${status === "applied" && !job.applied_on && moved.applied_on ? " · applied today" : ""}`);
-        }
+        if (job.status !== status && !announce(job, moved)) notify(`${job.company} → ${STATUS_LABEL[status]}`);
       });
     },
-    [storeMove, notify],
+    [storeMove, notify, announce],
   );
 
   const openJob = useCallback((job: Job) => setEditing({ mode: "edit", job }), []);
@@ -90,13 +123,12 @@ export function Tracker() {
     notify(`Exported ${all.length} ${all.length === 1 ? "job" : "jobs"}`);
   };
 
-  const goToColumn = (s: Status) => {
-    setTab(s);
-    setView("board");
-  };
-
   const hasJobs = store.jobs.length > 0;
   const dueJobs = useMemo(() => store.jobs.filter((j) => isFollowUpDue(j, today)), [store.jobs, today]);
+  const savedOldestFirst = useMemo(
+    () => store.jobs.filter((j) => j.status === "saved").sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    [store.jobs],
+  );
 
   return (
     <div className="flex min-h-dvh bg-bg">
@@ -146,19 +178,23 @@ export function Tracker() {
             <HomeView
               jobs={store.jobs}
               dueJobs={dueJobs}
-              counts={counts}
               today={today}
               onOpen={openJob}
               onMove={move}
               onPaste={() => openImport()}
               onSample={() => openImport(SAMPLE_POSTS)}
               onNew={() => newJob()}
-              onColumn={goToColumn}
+              saved={savedOldestFirst}
+              progress={progress}
+              onGoalChange={setGoal}
             />
           ) : (
             <section className="flex flex-1 flex-col px-5 pt-6 md:px-10 md:pt-9">
               <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-                <h1 className="text-[32px] font-semibold leading-none tracking-[-0.03em]">Board</h1>
+                <div className="flex items-center gap-4">
+                  <h1 className="text-[32px] font-semibold leading-none tracking-[-0.03em]">Board</h1>
+                  {progress && <GoalChip progress={progress} />}
+                </div>
                 <div className="relative w-full sm:w-72">
                   <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
                   <input
@@ -230,13 +266,13 @@ export function Tracker() {
         onClose={() => setEditing(null)}
         onSave={async (draft, target) => {
           if (target.mode === "edit") {
-            await update(target.job.id, draft);
-            notify("Changes saved");
+            const saved = await update(target.job.id, draft);
+            if (!announce(target.job, saved)) notify("Changes saved");
           } else {
-            await createMany([draft]);
+            const [created] = await createMany([draft]);
             setTab(draft.status);
             setView("board");
-            notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
+            if (!announce({ status: "saved", applied_on: "" }, created)) notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
           }
           setEditing(null);
         }}
@@ -317,25 +353,27 @@ function useGreeting(): string {
 function HomeView({
   jobs,
   dueJobs,
-  counts,
   today,
   onOpen,
   onMove,
   onPaste,
   onSample,
   onNew,
-  onColumn,
+  saved,
+  progress,
+  onGoalChange,
 }: {
   jobs: Job[];
   dueJobs: Job[];
-  counts: Record<Status, number>;
   today: string;
   onOpen: (job: Job) => void;
   onMove: (job: Job, status: Status, placement: Placement) => void;
   onPaste: () => void;
   onSample: () => void;
   onNew: () => void;
-  onColumn: (s: Status) => void;
+  saved: Job[];
+  progress: GoalProgress | null;
+  onGoalChange: (goal: number) => void;
 }) {
   const greeting = useGreeting();
   const recent = useMemo(() => {
@@ -345,12 +383,17 @@ function HomeView({
   const onStatusChange = useCallback((job: Job, s: Status) => onMove(job, s, "top"), [onMove]);
   const noop = useCallback(() => {}, []);
 
+  const left = progress ? Math.max(0, progress.dailyTarget - progress.today) : 0;
   const summary =
     jobs.length === 0
       ? "Paste a job post from the group to start tracking."
-      : dueJobs.length > 0
-        ? `${dueJobs.length} follow-up${dueJobs.length === 1 ? "" : "s"} due today · ${counts.saved} saved to apply.`
-        : `${counts.saved} saved · ${counts.applied} applied · ${counts.interviewing} interviewing.`;
+      : [
+          dueJobs.length > 0 && `${dueJobs.length} follow-up${dueJobs.length === 1 ? "" : "s"} due`,
+          progress && (left > 0 ? `apply to ${left} more today to stay on track` : "today's target done"),
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .replace(/^./, (c) => c.toUpperCase()) + ".";
 
   return (
     <section className="mx-auto w-full max-w-3xl px-5 pt-8 md:px-10 md:pt-12">
@@ -380,21 +423,9 @@ function HomeView({
         </div>
       ) : (
         <>
-          <div className="no-scrollbar -mx-5 mt-8 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0">
-            {STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => onColumn(s)}
-                className="flex w-[116px] shrink-0 flex-col items-start gap-3 rounded-xl border border-line bg-surface/50 p-3.5 text-left sm:w-auto transition-colors hover:border-line-strong hover:bg-surface"
-              >
-                <span className="flex items-center gap-1.5 text-[12px] text-muted">
-                  <StatusDot status={s} />
-                  {STATUS_LABEL[s]}
-                </span>
-                <span className="text-[26px] font-semibold leading-none tracking-tight tabular-nums">{counts[s]}</span>
-              </button>
-            ))}
+          <div className="mt-8 flex flex-col gap-3">
+            {progress && <GoalCard progress={progress} onGoalChange={onGoalChange} />}
+            <ApplyNext saved={saved} today={today} onApplied={(job) => onMove(job, "applied", "top")} onOpen={onOpen} />
           </div>
 
           {dueJobs.length > 0 && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Bell, ChevronDown, MapPin } from "lucide-react";
+import { ArrowUpRight, Bell, Check, ChevronDown, MapPin } from "lucide-react";
 import { memo, type DragEvent } from "react";
 import { formatShortDate } from "@/lib/date";
 import { isFollowUpDue, isSafeHttpUrl } from "@/lib/jobs";
@@ -83,6 +83,20 @@ export const JobCard = memo(function JobCard({ job, today, dragging, onOpen, onS
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {job.status === "saved" && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onStatusChange(job, "applied");
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              draggable={false}
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-medium text-accent-fg transition-opacity hover:opacity-85"
+            >
+              <Check className="size-3.5" />I applied
+            </button>
+          )}
           {due ? (
             <Chip tone="amber">
               <Bell className="size-3" />

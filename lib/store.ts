@@ -6,7 +6,7 @@
  * different `jobRepository` here, without touching any component.
  */
 import { todayLocal } from "./date";
-import { applyPatch, byPosition } from "./jobs";
+import { applyPatch, byPosition, stampsApplied } from "./jobs";
 import { EMPTY_FIELDS, FIELD_KEYS, STATUSES, type Job, type JobFields, type JobPatch, type Status } from "./types";
 
 export type NewJob = Partial<JobFields> & { company: string; status?: Status };
@@ -120,7 +120,7 @@ export class LocalStorageJobRepository implements JobRepository {
         created_at: now,
         updated_at: now,
       };
-      if (status === "applied" && !job.applied_on) job.applied_on = today;
+      if (stampsApplied(status) && !job.applied_on) job.applied_on = today;
       return job;
     });
     const saved = this.write([...created, ...this.read()]);

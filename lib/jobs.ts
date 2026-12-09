@@ -2,11 +2,12 @@ import type { Job, JobPatch, Status } from "./types";
 
 /**
  * Apply a patch to a job, enforcing domain rules:
- * - moving into Applied stamps `applied_on` with today if it is empty.
+ * - moving into Applied, Interviewing or Offer stamps `applied_on` with today if it is empty
+ *   (someone who jumps straight to Interviewing still applied).
  */
 export function applyPatch(job: Job, patch: JobPatch, today: string, nowIso: string): Job {
   const next: Job = { ...job, ...patch, updated_at: nowIso };
-  if (patch.status === "applied" && job.status !== "applied" && !next.applied_on) {
+  if (patch.status && stampsApplied(patch.status) && !next.applied_on) {
     next.applied_on = today;
   }
   return next;
@@ -21,8 +22,21 @@ export function withStatus<T extends { status: Status; applied_on: string }>(
   return {
     ...draft,
     status,
-    applied_on: status === "applied" && !draft.applied_on ? today : draft.applied_on,
+    applied_on: stampsApplied(status) && !draft.applied_on ? today : draft.applied_on,
   };
+}
+
+/** Statuses that mean "I have applied". Closed doesn't: a saved job can expire unapplied. */
+export function stampsApplied(status: Status): boolean {
+  return status === "applied" || status === "interviewing" || status === "offer";
+}
+
+/**
+ * Whether a job counts toward the application goal: it has an applied date and hasn't been moved
+ * back to Saved. Rejections (Closed) still count — the effort was real.
+ */
+export function countsAsApplication(job: Pick<Job, "status" | "applied_on">): boolean {
+  return !!job.applied_on && job.status !== "saved";
 }
 
 export function isFollowUpDue(
