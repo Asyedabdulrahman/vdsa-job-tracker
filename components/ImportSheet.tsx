@@ -160,7 +160,7 @@ function ImportForm({ initialText = "", existing, onClose, onAdd, mode = "board"
                   onClick={() => patch(key, { include: !include })}
                   className={cx(
                     "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-40",
-                    include ? "border-fg bg-fg text-bg" : "border-line-strong bg-surface",
+                    include ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface",
                   )}
                 >
                   {include && <Check className="size-3.5" strokeWidth={3} />}

@@ -65,7 +65,7 @@ export function AdminView() {
 
       <dl className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-line bg-surface px-3 py-2.5">
+          <div key={s.label} className="rounded-xl border border-line bg-surface px-3 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
             <dt className="text-[11.5px] text-muted">{s.label}</dt>
             <dd className="text-[18px] font-semibold tabular-nums">{s.value}</dd>
           </div>

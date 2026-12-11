@@ -14,7 +14,7 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:opacity-90 shadow-sm",
+  primary: "bg-accent text-accent-fg hover:bg-accent-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]",
   secondary: "bg-surface-2/60 text-fg border border-line hover:bg-surface-2",
   ghost: "text-muted hover:text-fg hover:bg-surface-2",
   danger: "bg-rose-600 text-white hover:bg-rose-700",
@@ -32,7 +32,7 @@ export function Button({
       {...props}
       className={cx(
         "inline-flex select-none items-center justify-center gap-1.5 rounded-lg font-medium transition-[background,opacity,color] outline-none",
-        "focus-visible:ring-2 focus-visible:ring-fg/20 disabled:pointer-events-none disabled:opacity-40",
+        "focus-visible:ring-2 focus-visible:ring-accent/30 disabled:pointer-events-none disabled:opacity-40",
         size === "md" && "h-10 px-3.5 text-sm",
         size === "sm" && "h-8 px-2.5 text-[13px]",
         size === "icon" && "size-10 text-sm",
@@ -62,7 +62,7 @@ export function StatusDot({ status, className }: { status: Status; className?: s
 // Form fields
 
 export const inputClass =
-  "w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-fg placeholder:text-subtle outline-none transition-colors focus:border-line-strong focus:ring-4 focus:ring-fg/5 sm:text-sm";
+  "w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-fg placeholder:text-subtle outline-none transition-colors focus:border-accent/60 focus:ring-4 focus:ring-accent/10 sm:text-sm";
 
 export function Field({
   label,
@@ -231,7 +231,7 @@ export function Toast({ toast, onDismiss, raised }: { toast: ToastData | null; o
           role="status"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          className="pointer-events-auto flex w-full max-w-[420px] animate-toast-in items-start gap-3 rounded-xl bg-zinc-900 py-3 pl-4 pr-2 text-white shadow-xl shadow-black/20"
+          className="pointer-events-auto flex w-full max-w-[420px] animate-toast-in items-start gap-3 rounded-xl bg-[#101828] py-3 pl-4 pr-2 text-white shadow-xl shadow-black/20"
         >
           <div className="min-w-0 flex-1 py-0.5">
             <p className="text-[14px] font-semibold leading-5">{toast.title}</p>

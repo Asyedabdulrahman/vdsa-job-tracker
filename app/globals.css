@@ -2,17 +2,19 @@
 
 :root {
   color-scheme: light;
-  --bg: #f0f0ee;          /* light gray frame + side menu */
+  --bg: #f5f6f8;          /* cool gray frame + side menu */
   --panel: #ffffff;       /* white main panel */
   --surface: #ffffff;     /* cards, inputs */
-  --surface-2: #f4f4f2;   /* columns, chips, segmented track */
-  --line: #e6e6e3;
-  --line-strong: #d4d4d0;
-  --fg: #18181b;
-  --muted: #5f5f66;
-  --subtle: #76767e;
-  --accent: #18181b;      /* near-black primary button */
+  --surface-2: #f6f7f9;   /* columns, chips, segmented track */
+  --line: #e4e7ec;
+  --line-strong: #d0d5dd;
+  --fg: #101828;          /* slate ink */
+  --muted: #475467;
+  --subtle: #667085;
+  --accent: #4f46e5;      /* indigo brand */
   --accent-fg: #ffffff;
+  --accent-soft: #eef2ff;
+  --accent-ink: #4338ca;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -29,6 +31,8 @@
   --color-subtle: var(--subtle);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -91,7 +95,7 @@ body {
 
 /* The main panel: white, with the faintest gray wash at the top. */
 .panel-glow {
-  background: linear-gradient(180deg, #fafaf9 0, var(--panel) 220px);
+  background: linear-gradient(180deg, #fafbfc 0, var(--panel) 220px);
 }
 
 /* Pointer cursor on everything clickable (Tailwind's reset leaves buttons with the arrow). */

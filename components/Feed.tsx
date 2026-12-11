@@ -34,7 +34,7 @@ export function FeedFilters({ range, onChange, className }: { range: FeedRange; 
           onClick={() => onChange(r.id)}
           className={cx(
             "h-7 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-medium transition-colors",
-            range === r.id ? "border-fg bg-fg text-bg" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg",
+            range === r.id ? "border-accent/30 bg-accent-soft text-accent-ink" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg",
           )}
         >
           {r.label}
@@ -79,8 +79,8 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
       tabIndex={0}
       aria-label={`${post.company}${post.role ? `, ${post.role}` : ""} — view details`}
       className={cx(
-        "group min-w-0 cursor-pointer rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] outline-none transition-[border-color,box-shadow]",
-        "hover:border-line-strong hover:shadow-[0_4px_14px_-6px_rgba(0,0,0,0.12)] focus-visible:ring-2 focus-visible:ring-fg/15",
+        "group min-w-0 cursor-pointer rounded-xl border border-line bg-surface p-3 shadow-[0_1px_2px_rgba(16,24,40,0.05)] outline-none transition-[border-color,box-shadow]",
+        "hover:border-line-strong hover:shadow-[0_6px_16px_-8px_rgba(16,24,40,0.18)] focus-visible:ring-2 focus-visible:ring-accent/25",
       )}
     >
       <div className="flex items-start gap-2">
@@ -138,7 +138,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
               e.stopPropagation();
               onSave(post);
             }}
-            className="inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-[12px] font-medium text-accent-fg transition-opacity hover:opacity-85"
+            className="inline-flex h-7 items-center gap-1 rounded-full border border-accent/20 bg-accent-soft px-2.5 text-[12px] font-medium text-accent-ink transition-colors hover:border-accent/40 hover:bg-[#e0e7ff]"
           >
             <Plus className="size-3.5" />
             Save

@@ -483,7 +483,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
               className="group absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none"
             >
-              <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-fg/40 group-active:bg-fg/40" />
+              <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-accent/60 group-active:bg-accent/60" />
             </div>
           )}
         </aside>
@@ -520,7 +520,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => newJob(pathname === "/board" ? tab : "saved")}
               aria-label="New job"
-              className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-black/20 active:scale-95"
+              className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-accent/30 active:scale-95"
             >
               <Plus className="size-5" />
             </button>
@@ -571,8 +571,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2 px-1.5">
-      <span aria-hidden className="text-[14px] font-bold tracking-[-0.15em] text-fg">
-        {"///"}
+      <span aria-hidden className="flex size-6 items-center justify-center rounded-md bg-accent text-[11px] font-bold tracking-tight text-accent-fg shadow-sm shadow-accent/30">
+        V
       </span>
       <span className="text-[15px] font-semibold leading-none tracking-[-0.02em]">VDSA Jobs</span>
     </Link>
@@ -582,13 +582,13 @@ function Brand() {
 const navClass = (active?: boolean) =>
   cx(
     "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors disabled:opacity-40",
-    active ? "bg-panel font-medium text-fg shadow-sm ring-1 ring-line" : "text-muted hover:bg-black/[0.035] hover:text-fg",
+    active ? "bg-panel font-medium text-fg shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-line" : "text-muted hover:bg-[#eaecf0]/60 hover:text-fg",
   );
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: ReactNode; label: string; active?: boolean; count?: number }) {
   return (
     <Link href={href} aria-current={active ? "page" : undefined} className={navClass(active)}>
-      <span className={active ? "text-fg" : "text-subtle"}>{icon}</span>
+      <span className={active ? "text-accent" : "text-subtle"}>{icon}</span>
       {label}
       {count !== undefined && <span className="ml-auto text-xs tabular-nums text-subtle">{count}</span>}
     </Link>
@@ -609,7 +609,7 @@ function TabLink({ href, icon, label, active }: { href: string; icon: ReactNode;
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cx("flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium transition-colors", active ? "text-fg" : "text-subtle")}
+      className={cx("flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium transition-colors", active ? "text-accent" : "text-subtle")}
     >
       {icon}
       {label}
