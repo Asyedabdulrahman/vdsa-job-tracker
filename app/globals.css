@@ -14,7 +14,62 @@
   --accent: #4f46e5;      /* indigo brand */
   --accent-fg: #ffffff;
   --accent-soft: #eef2ff;
+  --accent-soft-hover: #e0e7ff;
   --accent-ink: #4338ca;
+  --nav-hover: rgba(234, 236, 240, 0.6);
+  --toast: #101828;
+  --glow: #fafbfc;
+  --success: #059669;
+}
+
+/* Alternative looks to compare. Picked from the sidebar; indigo is the saved default. */
+:root[data-theme="ocean"] {
+  --bg: #f4f7fb;
+  --surface-2: #f5f8fc;
+  --line: #e1e7ef;
+  --line-strong: #cbd5e1;
+  --fg: #0b1b33;
+  --muted: #3f5170;
+  --subtle: #5f708c;
+  --accent: #2563eb;
+  --accent-soft: #eff6ff;
+  --accent-soft-hover: #dbeafe;
+  --accent-ink: #1d4ed8;
+  --nav-hover: rgba(225, 231, 239, 0.7);
+  --toast: #0b1b33;
+  --glow: #f8fbff;
+}
+:root[data-theme="teal"] {
+  --bg: #f4f7f7;
+  --surface-2: #f5f8f8;
+  --line: #e0e8e8;
+  --line-strong: #c9d5d5;
+  --fg: #0f1f1f;
+  --muted: #3e5454;
+  --subtle: #5e7373;
+  --accent: #0f766e;
+  --accent-soft: #effaf8;
+  --accent-soft-hover: #ccfbf1;
+  --accent-ink: #115e59;
+  --nav-hover: rgba(224, 232, 232, 0.7);
+  --toast: #0f1f1f;
+  --glow: #f9fcfc;
+}
+:root[data-theme="copper"] {
+  --bg: #f5f5f4;
+  --surface-2: #f7f7f6;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --fg: #1c1917;
+  --muted: #57534e;
+  --subtle: #78716c;
+  --accent: #c2410c;
+  --accent-soft: #fff7ed;
+  --accent-soft-hover: #ffedd5;
+  --accent-ink: #9a3412;
+  --nav-hover: rgba(231, 229, 228, 0.7);
+  --toast: #1c1917;
+  --glow: #fafaf9;
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -33,6 +88,9 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-nav-hover: var(--nav-hover);
+  --color-toast: var(--toast);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
@@ -95,7 +153,7 @@ body {
 
 /* The main panel: white, with the faintest gray wash at the top. */
 .panel-glow {
-  background: linear-gradient(180deg, #fafbfc 0, var(--panel) 220px);
+  background: linear-gradient(180deg, var(--glow) 0, var(--panel) 220px);
 }
 
 /* Pointer cursor on everything clickable (Tailwind's reset leaves buttons with the arrow). */

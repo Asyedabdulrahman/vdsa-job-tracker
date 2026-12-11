@@ -10,6 +10,7 @@ import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/
 import { countsAsApplication } from "@/lib/jobs";
 import { useGoalSettings, type GoalSettings } from "@/lib/settings";
 import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
+import { THEMES, useTheme } from "@/lib/theme";
 
 const RAIL_WIDTH = 48;
 import type { NewJob, Placement } from "@/lib/store";
@@ -447,7 +448,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <nav className="flex flex-col gap-0.5" aria-label="Admin">
               <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
             </nav>
-            <p className="mt-auto pt-4 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
+            <div className="mt-auto pt-4">
+              <ThemePicker />
+              <p className="mt-3 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
+            </div>
           </div>
 
           <button
@@ -495,6 +499,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
               <Brand />
               <div className="-mr-2 flex items-center">
+                <ThemePicker compact />
                 <button type="button" onClick={() => openImport()} aria-label="Paste job posts" className="rounded-lg p-2 text-muted hover:text-fg">
                   <ClipboardPaste className="size-[18px]" />
                 </button>
@@ -579,10 +584,39 @@ function Brand() {
   );
 }
 
+/** Colour-theme switcher: one dot per look. Full row with a label in the sidebar, dots only on phones. */
+function ThemePicker({ compact }: { compact?: boolean }) {
+  const { theme, setTheme } = useTheme();
+  return (
+    <div className={cx("flex items-center", compact ? "mr-1 gap-1" : "gap-2 px-2.5")}>
+      {!compact && <span className="mr-auto text-[12px] text-subtle">Theme</span>}
+      <div role="radiogroup" aria-label="Colour theme" className="flex items-center gap-1">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === t.id}
+            aria-label={`${t.label} theme`}
+            title={t.label}
+            onClick={() => setTheme(t.id)}
+            className={cx(
+              "flex size-6 items-center justify-center rounded-full transition-shadow",
+              theme === t.id ? "ring-2 ring-line-strong" : "hover:ring-2 hover:ring-line",
+            )}
+          >
+            <span className="size-3.5 rounded-full" style={{ background: t.swatch }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const navClass = (active?: boolean) =>
   cx(
     "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors disabled:opacity-40",
-    active ? "bg-panel font-medium text-fg shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-line" : "text-muted hover:bg-[#eaecf0]/60 hover:text-fg",
+    active ? "bg-panel font-medium text-fg shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-line" : "text-muted hover:bg-nav-hover hover:text-fg",
   );
 
 function NavLink({ href, icon, label, active, count }: { href: string; icon: ReactNode; label: string; active?: boolean; count?: number }) {

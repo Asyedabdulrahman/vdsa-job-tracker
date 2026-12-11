@@ -231,7 +231,7 @@ export function Toast({ toast, onDismiss, raised }: { toast: ToastData | null; o
           role="status"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
-          className="pointer-events-auto flex w-full max-w-[420px] animate-toast-in items-start gap-3 rounded-xl bg-[#101828] py-3 pl-4 pr-2 text-white shadow-xl shadow-black/20"
+          className="pointer-events-auto flex w-full max-w-[420px] animate-toast-in items-start gap-3 rounded-xl bg-toast py-3 pl-4 pr-2 text-white shadow-xl shadow-black/20"
         >
           <div className="min-w-0 flex-1 py-0.5">
             <p className="text-[14px] font-semibold leading-5">{toast.title}</p>

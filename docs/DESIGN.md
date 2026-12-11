@@ -2,7 +2,9 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v5 (current):** professional palette. Cool slate neutrals (frame #f5f6f8, ink #101828, lines #e4e7ec) and one indigo brand colour (#4f46e5) for primary buttons, the active nav icon, selected filters, focus rings, the goal ring and drop targets. "V" logo mark; feed Save is a soft indigo secondary button.
+> **v5.1 (current):** theme switcher in the sidebar (dots on phones) to compare looks: Indigo (saved default), Ocean, Teal, Copper. Themes only swap CSS variables in `app/globals.css`; the choice is remembered per device (`vdsa-job-tracker:theme:v1`) and applied before first paint.
+
+> **v5:** professional palette. Cool slate neutrals (frame #f5f6f8, ink #101828, lines #e4e7ec) and one indigo brand colour (#4f46e5) for primary buttons, the active nav icon, selected filters, focus rings, the goal ring and drop targets. "V" logo mark; feed Save is a soft indigo secondary button.
 
 > **v4.5:** the feed-post modal uses the job modal's layout (960px, two columns): the
 > post as read-only fields on the left; on the right the Application panel, dotted and dashed,
