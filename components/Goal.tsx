@@ -15,7 +15,7 @@ export function GoalRing({ done, goal, size = 112, stroke = 9, children }: { don
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -78,7 +78,7 @@ export function GoalCard({ progress, onGoalChange }: { progress: GoalProgress; o
   );
 }
 
-function GoalPicker({ goal, onChange }: { goal: number; onChange: (g: number) => void }) {
+export function GoalPicker({ goal, onChange }: { goal: number; onChange: (g: number) => void }) {
   return (
     <div className="inline-flex gap-0.5 rounded-lg border border-line bg-surface-2/60 p-0.5" role="group" aria-label="Goal per 30 days">
       {GOAL_OPTIONS.map((g) => (

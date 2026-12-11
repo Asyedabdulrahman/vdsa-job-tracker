@@ -1,15 +1,16 @@
 "use client";
 
-import { ClipboardPaste, Home as HomeIcon, Kanban, Newspaper, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck } from "lucide-react";
+import { ClipboardPaste, Home as HomeIcon, Kanban, Newspaper, Palette, PanelBottom, PanelLeft, PanelLeftClose, PanelLeftOpen, PanelTop, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { todayLocal } from "@/lib/date";
 import type { FeedPost, NewPost, PostPatch } from "@/lib/feed";
 import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
 import { countsAsApplication } from "@/lib/jobs";
 import { useGoalSettings, type GoalSettings } from "@/lib/settings";
 import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
+import { CHROME, LAYOUTS, useLayout, type LayoutId } from "@/lib/layout";
 import { THEMES, useTheme } from "@/lib/theme";
 
 const RAIL_WIDTH = 48;
@@ -354,6 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const sidebar = useSidebar();
+  const { layout } = useLayout();
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const { setWidth: saveWidth, setCollapsed, collapsed } = sidebar;
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -383,6 +385,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
+      if (layout !== "sidebar") return;
       if (e.key !== "[" || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('[role="dialog"]')) return;
       e.preventDefault();
@@ -390,14 +393,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [collapsed, setCollapsed]);
+  }, [collapsed, setCollapsed, layout]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const nav = { isActive, onNew: () => newJob(pathname === "/board" ? tab : "saved"), onPaste: () => openImport(), feedCount: feed.posts.length, boardCount: store.jobs.length };
 
   return (
     <AppContext.Provider value={value}>
-      <div className="flex min-h-dvh bg-bg">
+      <div style={{ "--chrome": CHROME[layout] } as CSSProperties} className={cx("flex min-h-dvh bg-bg", layout === "topbar" && "md:flex-col")}>
+        {layout === "topbar" && <TopNav {...nav} />}
         {/* Desktop side menu: slides closed to a slim rail, and resizes by dragging its edge. */}
+        {layout === "sidebar" && (
         <aside
           style={{ width: sidebar.collapsed ? RAIL_WIDTH : (dragWidth ?? sidebar.width) }}
           className={cx(
@@ -448,7 +454,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <nav className="flex flex-col gap-0.5" aria-label="Admin">
               <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
             </nav>
-            <div className="mt-auto pt-4">
+            <div className="mt-auto flex flex-col gap-2 pt-4">
+              <LayoutPicker />
               <ThemePicker />
               <p className="mt-3 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
             </div>
@@ -491,10 +498,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
         </aside>
+        )}
 
         {/* Main raised panel */}
-        <main className="min-w-0 flex-1 md:py-2 md:pr-2">
-          <div className="panel-glow flex min-h-dvh flex-col pb-24 md:min-h-[calc(100dvh-1rem)] md:rounded-2xl md:border md:border-line md:pb-0">
+        <main className={cx("min-w-0 flex-1", layout === "sidebar" ? "md:py-2 md:pr-2" : layout === "topbar" ? "md:px-2 md:pb-2" : "md:px-2 md:pb-[5.5rem] md:pt-2")}>
+          <div className="panel-glow flex min-h-dvh flex-col pb-24 md:min-h-[calc(100dvh-var(--chrome)+2px)] md:rounded-2xl md:border md:border-line md:pb-0">
             {/* Phone top bar */}
             <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
               <Brand />
@@ -512,6 +520,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {children}
           </div>
         </main>
+
+        {layout === "dock" && <Dock {...nav} />}
 
         {/* Phone bottom bar */}
         <nav
@@ -581,6 +591,222 @@ function Brand() {
       </span>
       <span className="text-[15px] font-semibold leading-none tracking-[-0.02em]">VDSA Jobs</span>
     </Link>
+  );
+}
+
+interface NavProps {
+  isActive: (href: string) => boolean;
+  onNew: () => void;
+  onPaste: () => void;
+  feedCount: number;
+  boardCount: number;
+}
+
+const MAIN_NAV = [
+  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/feed", label: "Job feed", Icon: Newspaper },
+  { href: "/board", label: "My board", Icon: Kanban },
+  { href: "/admin", label: "Admin", Icon: ShieldCheck },
+] as const;
+
+/** Layout B: brand left, pill navigation centred, actions right. Desktop only. */
+function TopNav({ isActive, onNew, onPaste, feedCount, boardCount }: NavProps) {
+  const counts: Record<string, number> = { "/feed": feedCount, "/board": boardCount };
+  return (
+    <header className="sticky top-0 z-20 hidden h-14 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-bg/85 px-4 backdrop-blur-md md:grid">
+      <Brand />
+      <nav aria-label="Main" className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        {MAIN_NAV.map(({ href, label, Icon }) => {
+          const active = isActive(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cx(
+                "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-nav-hover hover:text-fg",
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+              {counts[href] ? <span className={cx("text-[11.5px] tabular-nums", active ? "text-accent-ink/70" : "text-subtle")}>{counts[href]}</span> : null}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="flex items-center justify-end gap-1.5">
+        <button
+          type="button"
+          onClick={onPaste}
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-nav-hover hover:text-fg"
+        >
+          <ClipboardPaste className="size-4" />
+          Paste posts
+        </button>
+        <AppearanceMenu />
+        <button
+          type="button"
+          onClick={onNew}
+          className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[13px] font-medium text-accent-fg shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-accent-ink"
+        >
+          <Plus className="size-4" />
+          New job
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** Layout C: a floating dock at the bottom of the screen. Icons lift on hover and show their name. Desktop only. */
+function Dock({ isActive, onNew, onPaste }: NavProps) {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed bottom-4 left-1/2 z-30 hidden -translate-x-1/2 items-end gap-1 rounded-2xl border border-line bg-panel/85 p-1.5 shadow-[0_12px_32px_-12px_rgba(16,24,40,0.3)] backdrop-blur-xl md:flex"
+    >
+      <Link href="/" aria-label="VDSA Jobs home" className="flex size-11 items-center justify-center">
+        <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-accent text-[13px] font-bold text-accent-fg">
+          V
+        </span>
+      </Link>
+      <span aria-hidden className="mx-1 h-11 w-px self-center bg-line" />
+      {MAIN_NAV.map(({ href, label, Icon }) => (
+        <DockItem key={href} label={label} active={isActive(href)} href={href}>
+          <Icon className="size-[19px]" />
+        </DockItem>
+      ))}
+      <DockItem label="Paste job posts" onClick={onPaste}>
+        <ClipboardPaste className="size-[19px]" />
+      </DockItem>
+      <span aria-hidden className="mx-1 h-11 w-px self-center bg-line" />
+      <AppearanceMenu up />
+      <button
+        type="button"
+        onClick={onNew}
+        aria-label="New job"
+        title="New job  (N)"
+        className="ml-0.5 flex h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-[13px] font-medium text-accent-fg shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-accent-ink"
+      >
+        <Plus className="size-4" />
+        New job
+      </button>
+    </nav>
+  );
+}
+
+function DockItem({ label, active, href, onClick, children }: { label: string; active?: boolean; href?: string; onClick?: () => void; children: ReactNode }) {
+  const cls = cx(
+    "relative flex size-11 items-center justify-center rounded-xl transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-1 hover:scale-110 motion-reduce:hover:transform-none",
+    active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-nav-hover hover:text-fg",
+  );
+  const inner = (
+    <>
+      {children}
+      {active && <span aria-hidden className="absolute -bottom-0.5 size-1 rounded-full bg-accent" />}
+    </>
+  );
+  return (
+    <span className="group relative">
+      {href ? (
+        <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={cls}>
+          {inner}
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} aria-label={label} className={cls}>
+          {inner}
+        </button>
+      )}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute bottom-full left-1/2 mb-2.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-toast px-2 py-1 text-[11.5px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+const LAYOUT_ICON: Record<LayoutId, typeof PanelLeft> = { sidebar: PanelLeft, topbar: PanelTop, dock: PanelBottom };
+
+/** Layout switcher: three icons (sidebar, top bar, dock). */
+function LayoutPicker() {
+  const { layout, setLayout } = useLayout();
+  return (
+    <div className="flex items-center gap-2 px-2.5">
+      <span className="mr-auto text-[12px] text-subtle">Layout</span>
+      <div role="radiogroup" aria-label="Layout" className="flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 ring-1 ring-line">
+        {LAYOUTS.map((l) => {
+          const Icon = LAYOUT_ICON[l.id];
+          return (
+            <button
+              key={l.id}
+              type="button"
+              role="radio"
+              aria-checked={layout === l.id}
+              aria-label={`${l.label} layout`}
+              title={`${l.label}: ${l.hint}`}
+              onClick={() => setLayout(l.id)}
+              className={cx(
+                "flex h-6 w-7 items-center justify-center rounded-md transition-colors",
+                layout === l.id ? "bg-panel text-accent shadow-sm" : "text-subtle hover:text-fg",
+              )}
+            >
+              <Icon className="size-3.5" />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** A small "Appearance" pop-over with the layout and theme pickers (used by the top bar and dock). */
+function AppearanceMenu({ up }: { up?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Appearance"
+        aria-expanded={open}
+        title="Appearance"
+        className={cx(
+          "flex items-center justify-center text-muted transition-colors hover:bg-nav-hover hover:text-fg",
+          up ? "size-11 rounded-xl" : "size-8 rounded-lg",
+          open && "bg-nav-hover text-fg",
+        )}
+      >
+        <Palette className={up ? "size-[19px]" : "size-4"} />
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Appearance"
+          className={cx(
+            "absolute right-0 z-40 flex w-64 animate-fade-in flex-col gap-2.5 rounded-xl border border-line bg-panel py-3 shadow-[0_12px_32px_-12px_rgba(16,24,40,0.3)]",
+            up ? "bottom-full mb-3" : "top-full mt-2",
+          )}
+        >
+          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Appearance</p>
+          <LayoutPicker />
+          <ThemePicker />
+        </div>
+      )}
+    </div>
   );
 }
 

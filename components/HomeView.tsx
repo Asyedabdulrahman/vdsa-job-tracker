@@ -8,6 +8,8 @@ import type { Job, Status } from "@/lib/types";
 import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
 import { GoalCard, SavedList } from "./Goal";
+import { HomeBento, HomeFocus } from "./HomeLayouts";
+import { useLayout, useWide } from "@/lib/layout";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
 import { Button, cx } from "./ui";
@@ -36,10 +38,15 @@ export function HomeView() {
   const saved = useMemo(() => jobs.filter((j) => j.status === "saved").sort((a, b) => a.created_at.localeCompare(b.created_at)), [jobs]);
   const onStatusChange = useCallback((job: Job, s: Status) => move(job, s, "top"), [move]);
   const noop = useCallback(() => {}, []);
+  const { layout } = useLayout();
+  const wide = useWide();
+
+  if (wide && layout === "topbar") return <HomeBento greeting={greeting} />;
+  if (wide && layout === "dock") return <HomeFocus greeting={greeting} />;
 
   return (
     // Desktop: two columns that scroll on their own, inside the panel. Phone: one stacked page.
-    <div className="flex flex-col gap-6 px-4 pb-8 pt-4 md:px-6 md:pt-5 lg:h-[calc(100dvh-1rem-2px)] lg:flex-row lg:gap-0 lg:p-0">
+    <div className="flex flex-col gap-6 px-4 pb-8 pt-4 md:px-6 md:pt-5 lg:h-[calc(100dvh-var(--chrome))] lg:flex-row lg:gap-0 lg:p-0">
       {/* Left: every job the VDSA team posted, top to bottom. */}
       <section className="order-2 min-w-0 lg:order-none lg:flex lg:w-[400px] lg:shrink-0 lg:flex-col lg:border-r lg:border-line xl:w-[440px]">
         <div className="lg:px-6 lg:pt-5">

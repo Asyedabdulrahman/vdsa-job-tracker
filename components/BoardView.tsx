@@ -44,7 +44,7 @@ export function BoardView() {
   );
 
   return (
-    <section className="flex flex-1 flex-col px-4 pt-4 md:h-[calc(100dvh-1rem-2px)] md:flex-none md:px-6 md:pb-5 md:pt-5">
+    <section className="flex flex-1 flex-col px-4 pt-4 md:h-[calc(100dvh-var(--chrome))] md:flex-none md:px-6 md:pb-5 md:pt-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="flex items-center gap-4">
           <h1 className="text-[20px] font-semibold tracking-[-0.02em]">My board</h1>
