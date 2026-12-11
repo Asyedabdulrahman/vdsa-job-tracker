@@ -138,7 +138,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
               e.stopPropagation();
               onSave(post);
             }}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-accent/20 bg-accent-soft px-2.5 text-[12px] font-medium text-accent-ink transition-colors hover:border-accent/40 hover:bg-[#e0e7ff]"
+            className="inline-flex h-7 items-center gap-1 rounded-full border border-accent/20 bg-accent-soft px-2.5 text-[12px] font-medium text-accent-ink transition-colors hover:border-accent/40 hover:bg-accent-soft-hover"
           >
             <Plus className="size-3.5" />
             Save
