@@ -21,7 +21,7 @@ export function GoalRing({ done, goal, size = 112, stroke = 9, children }: { don
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={reached ? "#059669" : "var(--fg)"}
+          stroke={reached ? "#059669" : "var(--accent)"}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -39,7 +39,7 @@ export function GoalCard({ progress, onGoalChange }: { progress: GoalProgress; o
   const { done, goal, sprint, today, dailyTarget, streak } = progress;
   const todayDone = today >= dailyTarget;
   return (
-    <section aria-label="Application goal" className="@container rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <section aria-label="Application goal" className="@container rounded-xl border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       <div className="flex items-center gap-3.5">
         <GoalRing done={done} goal={goal} size={64} stroke={6}>
           <div className="text-center leading-none" role="img" aria-label={`${done} of ${goal} applications this sprint`}>
@@ -115,7 +115,7 @@ export function GoalChip({ progress }: { progress: GoalProgress }) {
 export function SavedList({ saved, today, onApplied, onOpen }: { saved: Job[]; today: string; onApplied: (job: Job) => void; onOpen: (job: Job) => void }) {
   if (saved.length === 0) return null;
   return (
-    <ul aria-label="Saved jobs to apply to" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <ul aria-label="Saved jobs to apply to" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
       {saved.map((job) => {
         const age = today ? Math.max(0, daysBetween(job.created_at.slice(0, 10), today)) : 0;
         const meta = [job.location, age === 0 ? "Saved today" : `Saved ${age} day${age === 1 ? "" : "s"} ago`].filter(Boolean).join(" · ");

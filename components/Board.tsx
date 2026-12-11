@@ -135,7 +135,7 @@ export function Board({ columns, today, searching, activeTab, onOpen, onMove, on
                   <div
                     className={cx(
                       "flex items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center text-[13px] leading-5 text-muted",
-                      isTarget ? "border-fg/40 text-fg" : "border-line",
+                      isTarget ? "border-accent/50 bg-accent-soft/60 text-accent-ink" : "border-line",
                     )}
                   >
                     {isTarget ? "Drop here" : searching ? "No matches in this column." : EMPTY_COPY[status]}
@@ -186,5 +186,5 @@ export function StatusTabs({
 }
 
 function DropLine() {
-  return <div aria-hidden className="mx-1 mb-2 h-0.5 rounded-full bg-fg/70" />;
+  return <div aria-hidden className="mx-1 mb-2 h-0.5 rounded-full bg-accent" />;
 }
