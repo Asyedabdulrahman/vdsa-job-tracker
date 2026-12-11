@@ -2,7 +2,9 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v5.1 (current):** theme switcher in the sidebar (dots on phones) to compare looks: Indigo (saved default), Ocean, Teal, Copper. Themes only swap CSS variables in `app/globals.css`; the choice is remembered per device (`vdsa-job-tracker:theme:v1`) and applied before first paint.
+> **v6 (current):** three desktop layouts, picked under Appearance (sidebar footer, or the palette button in the top bar / dock): **A Sidebar** (side menu, two-column Home), **B Top bar** (pill navigation, dashboard tiles: progress, pipeline, last 7 days, new jobs, saved, follow-ups), **C Dock** (floating bottom dock with hover labels, focused Home with a hero progress banner and tabs). Phones keep the stacked Home and bottom tab bar in all three. Pages size themselves with `--chrome` (see `lib/layout.ts`).
+
+> **v5.1:** theme switcher in the sidebar (dots on phones) to compare looks: Indigo (saved default), Ocean, Teal, Copper. Themes only swap CSS variables in `app/globals.css`; the choice is remembered per device (`vdsa-job-tracker:theme:v1`) and applied before first paint.
 
 > **v5:** professional palette. Cool slate neutrals (frame #f5f6f8, ink #101828, lines #e4e7ec) and one indigo brand colour (#4f46e5) for primary buttons, the active nav icon, selected filters, focus rings, the goal ring and drop targets. "V" logo mark; feed Save is a soft indigo secondary button.
 
