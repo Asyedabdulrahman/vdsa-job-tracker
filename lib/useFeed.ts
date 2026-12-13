@@ -3,47 +3,48 @@
 import { useCallback, useEffect, useState } from "react";
 import { feedRepository, type FeedPost, type FeedRepository, type NewPost, type PostPatch } from "./feed";
 
-const SEEN_KEY = "vdsa-job-tracker:feed-seen:v1";
-
 /** React binding for the shared job feed. */
-export function useFeed(repo: FeedRepository = feedRepository) {
+export function useFeed(enabled = true, repo: FeedRepository = feedRepository) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [ready, setReady] = useState(false);
-  /** When the member last opened the app; posts after it get a "New" badge. "" = first visit. */
+  /** When the member last opened the feed; posts after it get a "New" badge. "" = first visit. */
   const [seenBefore, setSeenBefore] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    setPosts(await repo.list());
-    setReady(true);
+    try {
+      setPosts(await repo.list());
+      setReady(true);
+    } catch {
+      /* retried on the next change or visit */
+    }
   }, [repo]);
 
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
-    let seen = "";
-    try {
-      seen = window.localStorage.getItem(SEEN_KEY) ?? "";
-      window.localStorage.setItem(SEEN_KEY, new Date().toISOString());
-    } catch {
-      /* private mode: treat as a first visit */
-    }
-    repo.list().then((list) => {
-      if (!live) return;
-      setPosts(list);
-      setSeenBefore(seen);
-      setReady(true);
-    });
+    repo
+      .open()
+      .then(({ posts: list, seenBefore: seen }) => {
+        if (!live) return;
+        setPosts(list);
+        setSeenBefore(seen);
+        setReady(true);
+      })
+      .catch(() => live && setReady(true));
     const off = repo.subscribe(() => void refresh());
     return () => {
       live = false;
       off();
     };
-  }, [repo, refresh]);
+  }, [repo, refresh, enabled]);
 
   const run = useCallback(
     async <T,>(op: Promise<T>): Promise<T> => {
-      const result = await op;
-      await refresh();
-      return result;
+      try {
+        return await op;
+      } finally {
+        await refresh();
+      }
     },
     [refresh],
   );
@@ -52,6 +53,7 @@ export function useFeed(repo: FeedRepository = feedRepository) {
     posts,
     ready,
     seenBefore,
+    refresh,
     publish: (items: NewPost[], postedBy: string) => run(repo.publish(items, postedBy)),
     update: (id: string, patch: PostPatch) => run(repo.update(id, patch)),
     remove: (id: string) => run(repo.remove(id)),

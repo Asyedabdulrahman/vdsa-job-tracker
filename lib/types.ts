@@ -47,9 +47,11 @@ export interface Job extends JobFields {
   updated_at: string;
   /** The feed post this job was saved from, "" when the member added it themselves. */
   source_post_id: string;
+  /** The resume version sent for this job, "" when none was picked. */
+  resume_doc_id: string;
 }
 
-export type JobPatch = Partial<JobFields> & { status?: Status };
+export type JobPatch = Partial<JobFields> & { status?: Status; resume_doc_id?: string };
 
 export const EMPTY_FIELDS: JobFields = {
   company: "",

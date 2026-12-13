@@ -1,18 +1,16 @@
 /**
  * Job repository.
  *
- * Components talk only to the `JobRepository` interface. Phase 1 ships a localStorage
- * implementation; Phase 2 can swap in an HTTP client backed by Neon/Postgres by exporting a
- * different `jobRepository` here, without touching any component.
+ * Components talk only to the `JobRepository` interface. The app uses `HttpJobRepository`
+ * (the member's board in the database). `LocalStorageJobRepository` is the board from before
+ * accounts existed: it is read once at first sign-in to import those jobs, and used in tests.
  */
+import { announce, api, onRemoteChange } from "./api";
 import { todayLocal } from "./date";
-import { applyPatch, byPosition, stampsApplied } from "./jobs";
-import { EMPTY_FIELDS, FIELD_KEYS, STATUSES, type Job, type JobFields, type JobPatch, type Status } from "./types";
+import { createJobs, moveJob, normalize, removeJob, restoreJob, updateJob, type Clock, type NewJob, type Placement } from "./jobOps";
+import { EMPTY_FIELDS, FIELD_KEYS, STATUSES, type Job, type JobPatch, type Status } from "./types";
 
-export type NewJob = Partial<JobFields> & { company: string; status?: Status; source_post_id?: string };
-
-/** Where to put a card in its column. */
-export type Placement = "top" | "end" | { before: string };
+export type { NewJob, Placement } from "./jobOps";
 
 export interface JobRepository {
   list(): Promise<Job[]>;
@@ -39,7 +37,7 @@ function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function sanitize(raw: unknown): Job | null {
+export function sanitizeJob(raw: unknown): Job | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== "string" || typeof r.company !== "string") return null;
@@ -52,19 +50,12 @@ function sanitize(raw: unknown): Job | null {
   job.created_at = typeof r.created_at === "string" ? r.created_at : now;
   job.updated_at = typeof r.updated_at === "string" ? r.updated_at : job.created_at;
   job.source_post_id = typeof r.source_post_id === "string" ? r.source_post_id : "";
+  job.resume_doc_id = typeof r.resume_doc_id === "string" ? r.resume_doc_id : "";
   return job;
 }
 
-/** Renumber positions 0..n-1 within each column. */
-function normalize(jobs: Job[]): Job[] {
-  const out: Job[] = [];
-  for (const status of STATUSES) {
-    jobs
-      .filter((j) => j.status === status)
-      .sort(byPosition)
-      .forEach((j, i) => out.push(j.position === i ? j : { ...j, position: i }));
-  }
-  return out;
+function clock(): Clock {
+  return { today: todayLocal(), nowIso: new Date().toISOString(), newId };
 }
 
 export class LocalStorageJobRepository implements JobRepository {
@@ -81,7 +72,7 @@ export class LocalStorageJobRepository implements JobRepository {
     if (!text) return [];
     try {
       const data = JSON.parse(text) as Partial<Snapshot>;
-      const jobs = Array.isArray(data.jobs) ? data.jobs.map(sanitize).filter((j): j is Job => !!j) : [];
+      const jobs = Array.isArray(data.jobs) ? data.jobs.map(sanitizeJob).filter((j): j is Job => !!j) : [];
       return normalize(jobs);
     } catch {
       // Keep the unreadable copy around rather than silently losing it.
@@ -96,81 +87,38 @@ export class LocalStorageJobRepository implements JobRepository {
     return normalized;
   }
 
-  private find(jobs: Job[], id: string): Job {
-    const job = jobs.find((j) => j.id === id);
-    if (!job) throw new Error(`Job ${id} not found`);
-    return job;
-  }
-
   async list(): Promise<Job[]> {
     return this.read();
   }
 
   async createMany(items: NewJob[]): Promise<Job[]> {
-    const now = new Date().toISOString();
-    const today = todayLocal();
-    const created = items.map((item, i): Job => {
-      const status = item.status ?? "saved";
-      const job: Job = {
-        ...EMPTY_FIELDS,
-        ...item,
-        company: item.company.trim(),
-        source_post_id: item.source_post_id ?? "",
-        id: newId(),
-        status,
-        position: -items.length + i, // ahead of everything already in the column
-        created_at: now,
-        updated_at: now,
-      };
-      if (stampsApplied(status) && !job.applied_on) job.applied_on = today;
-      return job;
-    });
-    const saved = this.write([...created, ...this.read()]);
-    const ids = new Set(created.map((c) => c.id));
-    return saved.filter((j) => ids.has(j.id));
+    const r = createJobs(this.read(), items, clock());
+    this.write(r.jobs);
+    return r.created;
   }
 
   async update(id: string, patch: JobPatch): Promise<Job> {
-    const jobs = this.read();
-    const current = this.find(jobs, id);
-    let next = applyPatch(current, patch, todayLocal(), new Date().toISOString());
-    if (patch.status && patch.status !== current.status) next = { ...next, position: -1 }; // top of new column
-    const saved = this.write(jobs.map((j) => (j.id === id ? next : j)));
-    return this.find(saved, id);
+    const r = updateJob(this.read(), id, patch, clock());
+    this.write(r.jobs);
+    return r.job;
   }
 
   async move(id: string, status: Status, placement: Placement): Promise<Job> {
-    const jobs = this.read();
-    const current = this.find(jobs, id);
-    const moved = applyPatch(current, { status }, todayLocal(), new Date().toISOString());
-    const others = jobs.filter((j) => j.id !== id);
-    const column = others.filter((j) => j.status === status).sort(byPosition);
-    let index = placement === "top" ? 0 : column.length;
-    if (typeof placement === "object") {
-      const at = column.findIndex((j) => j.id === placement.before);
-      if (at >= 0) index = at;
-    }
-    column.splice(index, 0, moved);
-    const reordered = column.map((j, i) => ({ ...j, position: i }));
-    const saved = this.write([...others.filter((j) => j.status !== status), ...reordered]);
-    return this.find(saved, id);
+    const r = moveJob(this.read(), id, status, placement, clock());
+    this.write(r.jobs);
+    return r.job;
   }
 
   async remove(id: string): Promise<Job> {
-    const jobs = this.read();
-    const job = this.find(jobs, id);
-    this.write(jobs.filter((j) => j.id !== id));
-    return job;
+    const r = removeJob(this.read(), id);
+    this.write(r.jobs);
+    return r.job;
   }
 
   async restore(job: Job): Promise<Job> {
-    const jobs = this.read().filter((j) => j.id !== job.id);
-    // Slot it back in just ahead of whatever now holds its old position.
-    const shifted = jobs.map((j) =>
-      j.status === job.status && j.position >= job.position ? { ...j, position: j.position + 1 } : j,
-    );
-    const saved = this.write([...shifted, job]);
-    return this.find(saved, job.id);
+    const r = restoreJob(this.read(), job);
+    this.write(r.jobs);
+    return r.job;
   }
 
   subscribe(onChange: () => void): () => void {
@@ -183,4 +131,45 @@ export class LocalStorageJobRepository implements JobRepository {
   }
 }
 
-export const jobRepository: JobRepository = new LocalStorageJobRepository();
+/** The member's board on the server. */
+export class HttpJobRepository implements JobRepository {
+  private async call<T>(path: string, init?: Parameters<typeof api>[1]): Promise<T> {
+    const r = await api<T>(path, init);
+    announce("jobs");
+    return r;
+  }
+
+  async list(): Promise<Job[]> {
+    return (await api<{ jobs: Job[] }>("/api/jobs")).jobs;
+  }
+
+  async createMany(items: NewJob[]): Promise<Job[]> {
+    return (await this.call<{ jobs: Job[] }>("/api/jobs", { body: { items, today: todayLocal() } })).jobs;
+  }
+
+  async update(id: string, patch: JobPatch): Promise<Job> {
+    return (await this.call<{ job: Job }>(`/api/jobs/${id}`, { method: "PATCH", body: { patch, today: todayLocal() } })).job;
+  }
+
+  async move(id: string, status: Status, placement: Placement): Promise<Job> {
+    return (await this.call<{ job: Job }>(`/api/jobs/${id}/move`, { body: { status, placement, today: todayLocal() } })).job;
+  }
+
+  async remove(id: string): Promise<Job> {
+    return (await this.call<{ job: Job }>(`/api/jobs/${id}`, { method: "DELETE" })).job;
+  }
+
+  async restore(job: Job): Promise<Job> {
+    return (await this.call<{ job: Job }>("/api/jobs/restore", { body: { job } })).job;
+  }
+
+  subscribe(onChange: () => void): () => void {
+    return onRemoteChange("jobs", onChange);
+  }
+}
+
+export const jobRepository: JobRepository = new HttpJobRepository();
+
+/** Jobs saved in this browser before accounts existed (for the one-time import). */
+export const legacyJobs = () => new LocalStorageJobRepository();
+export const LEGACY_IMPORTED_KEY = "vdsa-job-tracker:imported:v1";

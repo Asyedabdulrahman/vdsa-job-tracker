@@ -8,8 +8,8 @@ import type { Job, Status } from "@/lib/types";
 import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
 import { GoalCard, SavedList } from "./Goal";
-import { HomeBento, HomeFocus } from "./HomeLayouts";
-import { useLayout, useWide } from "@/lib/layout";
+import { HomeFocus } from "./HomeLayouts";
+import { useWide } from "@/lib/layout";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
 import { Button, cx } from "./ui";
@@ -38,11 +38,8 @@ export function HomeView() {
   const saved = useMemo(() => jobs.filter((j) => j.status === "saved").sort((a, b) => a.created_at.localeCompare(b.created_at)), [jobs]);
   const onStatusChange = useCallback((job: Job, s: Status) => move(job, s, "top"), [move]);
   const noop = useCallback(() => {}, []);
-  const { layout } = useLayout();
   const wide = useWide();
-
-  if (wide && layout === "topbar") return <HomeBento greeting={greeting} />;
-  if (wide && layout === "focus") return <HomeFocus greeting={greeting} />;
+  if (wide) return <HomeFocus greeting={greeting} />;
 
   return (
     // Desktop: two columns that scroll on their own, inside the panel. Phone: one stacked page.

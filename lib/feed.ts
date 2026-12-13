@@ -5,6 +5,7 @@
  * localStorage, seeded with sample posts, so the screens can be tried without an account; step 2
  * swaps in a server-backed repository (Neon Postgres) with the same methods.
  */
+import { announce, api, onRemoteChange } from "./api";
 import type { PostFields } from "./types";
 
 export interface FeedPost extends PostFields {
@@ -23,6 +24,8 @@ export type PostPatch = Partial<PostFields> & { jd?: string };
 export interface FeedRepository {
   /** Live posts, newest first. */
   list(): Promise<FeedPost[]>;
+  /** Like list, and records this visit; `seenBefore` is the previous visit ("" on the first). */
+  open(): Promise<{ posts: FeedPost[]; seenBefore: string }>;
   publish(items: NewPost[], postedBy: string): Promise<FeedPost[]>;
   update(id: string, patch: PostPatch): Promise<FeedPost>;
   /** Soft delete: hides the post from the feed for everyone. */
@@ -202,6 +205,10 @@ export class LocalStorageFeedRepository implements FeedRepository {
     return this.readAll().filter((p) => !p.deleted_at).sort(newestFirst);
   }
 
+  async open(): Promise<{ posts: FeedPost[]; seenBefore: string }> {
+    return { posts: await this.list(), seenBefore: "" };
+  }
+
   async publish(items: NewPost[], postedBy: string): Promise<FeedPost[]> {
     // Keep the pasted order on screen: the first item gets the newest timestamp.
     const now = Date.now();
@@ -232,4 +239,46 @@ export class LocalStorageFeedRepository implements FeedRepository {
   }
 }
 
-export const feedRepository: FeedRepository = new LocalStorageFeedRepository();
+/** The shared feed on the server. Publishing, editing and deleting need an admin. */
+export class HttpFeedRepository implements FeedRepository {
+  async list(): Promise<FeedPost[]> {
+    return (await api<{ posts: FeedPost[] }>("/api/posts")).posts;
+  }
+
+  async open(): Promise<{ posts: FeedPost[]; seenBefore: string }> {
+    const r = await api<{ posts: FeedPost[]; seenBefore: string | null }>("/api/posts?visit=1");
+    return { posts: r.posts, seenBefore: r.seenBefore ?? "" };
+  }
+
+  async publish(items: NewPost[]): Promise<FeedPost[]> {
+    const r = await api<{ posts: FeedPost[] }>("/api/posts", { body: { items } });
+    announce("posts");
+    return r.posts;
+  }
+
+  async update(id: string, patch: PostPatch): Promise<FeedPost> {
+    const r = await api<{ post: FeedPost }>(`/api/posts/${id}`, { method: "PATCH", body: { patch } });
+    announce("posts");
+    return r.post;
+  }
+
+  async remove(id: string): Promise<FeedPost> {
+    const r = await api<{ post: FeedPost }>(`/api/posts/${id}`, { method: "DELETE" });
+    announce("posts");
+    announce("jobs"); // Saved copies were removed from boards.
+    return r.post;
+  }
+
+  async restore(id: string): Promise<FeedPost> {
+    const r = await api<{ post: FeedPost }>(`/api/posts/${id}/restore`, { method: "POST" });
+    announce("posts");
+    announce("jobs");
+    return r.post;
+  }
+
+  subscribe(onChange: () => void): () => void {
+    return onRemoteChange("posts", onChange);
+  }
+}
+
+export const feedRepository: FeedRepository = new HttpFeedRepository();

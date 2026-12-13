@@ -1,24 +1,22 @@
 "use client";
 
 /**
- * Alternative Home layouts for laptop screens (phones always use the stacked Home).
- *  - HomeBento (Dashboard layout): a dashboard of tiles.
- *  - HomeFocus (Focus layout, the default): one centred column with a hero progress banner and tabs.
+ * Home on laptop screens (phones use the stacked Home in HomeView): one centred column with a hero
+ * progress banner and tabs.
  */
 import { ArrowRight, CalendarCheck, Check, ClipboardPaste, Flame, Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { formatShortDate } from "@/lib/date";
-import { addDays, type GoalProgress } from "@/lib/goals";
+import type { GoalProgress } from "@/lib/goals";
 import { isFollowUpDue } from "@/lib/jobs";
-import { STATUSES, STATUS_LABEL, type Job, type Status } from "@/lib/types";
+import type { Job, Status } from "@/lib/types";
 import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
-import { GoalCard, GoalPicker, GoalRing, SavedList } from "./Goal";
-import { ColumnTitle } from "./HomeView";
+import { GoalPicker, GoalRing, SavedList } from "./Goal";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
-import { Button, STATUS_DOT, cx } from "./ui";
+import { Button, cx } from "./ui";
 
 function useHomeData() {
   const app = useApp();
@@ -54,120 +52,6 @@ function EmptySaved({ hasJobs }: { hasJobs: boolean }) {
             Try a sample
           </Button>
         )}
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Layout B: dashboard tiles
-
-function Tile({ title, count, action, className, children }: { title: string; count?: number; action?: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <section className={cx("flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(16,24,40,0.05)]", className)}>
-      <ColumnTitle title={title} count={count} action={action} />
-      {children}
-    </section>
-  );
-}
-
-export function HomeBento({ greeting }: { greeting: string }) {
-  const { jobs, today, progress, setGoal, saved, due, newCount, move, openJob, onStatusChange } = useHomeData();
-
-  const counts = useMemo(() => {
-    const c = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
-    jobs.forEach((j) => c[j.status]++);
-    return c;
-  }, [jobs]);
-  const maxCount = Math.max(1, ...Object.values(counts));
-
-  // Applications on each of the last 7 days, oldest first.
-  const week = useMemo(() => {
-    const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    return days.map((d) => ({ day: d, n: jobs.filter((j) => j.applied_on === d).length }));
-  }, [jobs, today]);
-  const weekTotal = week.reduce((a, d) => a + d.n, 0);
-  const weekMax = Math.max(1, ...week.map((d) => d.n));
-
-  return (
-    <div className="scroll-thin h-[calc(100dvh-var(--chrome))] overflow-y-auto">
-      <div className="mx-auto grid max-w-[1360px] grid-cols-12 gap-4 px-6 pb-8 pt-6">
-        <header className="col-span-12">
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-[-0.02em]">{greeting}</h1>
-            <p className="mt-0.5 text-[13.5px] text-muted">
-              {newCount} new {newCount === 1 ? "job" : "jobs"} in the feed · {saved.length} saved to apply · {due.length} follow-up{due.length === 1 ? "" : "s"} due
-            </p>
-          </div>
-        </header>
-
-        <div className="col-span-12 xl:col-span-5 [&>section]:h-full">{progress && <GoalCard progress={progress} onGoalChange={setGoal} />}</div>
-
-        <Tile title="Pipeline" count={jobs.length} className="col-span-6 xl:col-span-4" action={<Link href="/board">Open board</Link>}>
-          <ul className="flex flex-col gap-1.5">
-            {STATUSES.map((s) => (
-              <li key={s} className="grid grid-cols-[92px_1fr_24px] items-center gap-2 text-[12.5px]">
-                <span className="flex items-center gap-1.5 text-muted">
-                  <span className={cx("size-2 rounded-full", STATUS_DOT[s])} />
-                  {STATUS_LABEL[s]}
-                </span>
-                <span className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                  <span className={cx("block h-full rounded-full", STATUS_DOT[s])} style={{ width: `${(counts[s] / maxCount) * 100}%` }} />
-                </span>
-                <span className="text-right font-medium tabular-nums">{counts[s]}</span>
-              </li>
-            ))}
-          </ul>
-        </Tile>
-
-        <Tile title="Last 7 days" className="col-span-6 xl:col-span-3">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-[28px] font-semibold leading-none tracking-tight tabular-nums">{weekTotal}</span>
-            <span className="text-[12.5px] text-muted">applications</span>
-          </div>
-          <div className="mt-3 flex h-12 items-end gap-1.5" aria-hidden>
-            {week.map((d) => (
-              <span
-                key={d.day}
-                title={`${formatShortDate(d.day)}: ${d.n}`}
-                className={cx("flex-1 rounded-[3px]", d.n ? "bg-accent" : "bg-surface-2")}
-                style={{ height: d.n ? `${Math.max(18, (d.n / weekMax) * 100)}%` : "12%" }}
-              />
-            ))}
-          </div>
-          <div className="mt-1 flex justify-between text-[10.5px] text-subtle">
-            <span>{formatShortDate(week[0].day)}</span>
-            <span>Today</span>
-          </div>
-        </Tile>
-
-        <Tile title="New jobs" count={newCount} className="col-span-12 xl:col-span-8" action={<Link href="/feed">All posts</Link>}>
-          <FeedPanel hideSaved grid />
-        </Tile>
-
-        <div className="col-span-12 flex flex-col gap-4 xl:col-span-4">
-          <Tile title="Saved · apply next" count={saved.length}>
-            {saved.length > 0 ? (
-              <SavedList saved={saved} today={today} onApplied={(job) => move(job, "applied", "top")} onOpen={openJob} />
-            ) : (
-              <EmptySaved hasJobs={jobs.length > 0} />
-            )}
-          </Tile>
-          <Tile title="Follow up today" count={due.length}>
-            {due.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                {due.map((job) => (
-                  <JobCard key={job.id} job={job} today={today} dragging={false} onOpen={openJob} onStatusChange={onStatusChange} onDragStart={noop} onDragEnd={noop} />
-                ))}
-              </div>
-            ) : (
-              <p className="flex items-center gap-2 text-[13px] text-muted">
-                <CalendarCheck className="size-4 text-subtle" />
-                No follow-ups due today.
-              </p>
-            )}
-          </Tile>
-        </div>
       </div>
     </div>
   );

@@ -1,28 +1,28 @@
 "use client";
 
-import { ClipboardPaste, Home as HomeIcon, Kanban, Newspaper, LayoutDashboard, Palette, PanelLeft, PanelLeftClose, PanelLeftOpen, PanelTop, Plus, ShieldCheck } from "lucide-react";
+import { Bell, ChevronDown, ClipboardPaste, FileText, Handshake, Home as HomeIcon, Kanban, LogOut, Newspaper, Plus, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { api } from "@/lib/api";
 import { todayLocal } from "@/lib/date";
-import type { FeedPost, NewPost, PostPatch } from "@/lib/feed";
+import { timeAgo, type FeedPost, type NewPost, type PostPatch } from "@/lib/feed";
 import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
 import { countsAsApplication } from "@/lib/jobs";
-import { useGoalSettings, type GoalSettings } from "@/lib/settings";
-import { clampWidth, SIDEBAR_DEFAULT, useSidebar } from "@/lib/sidebar";
-import { CHROME, LAYOUTS, useLayout, type LayoutId } from "@/lib/layout";
+import { CHROME } from "@/lib/layout";
+import { firstName, type Profile, type ProfilePatch } from "@/lib/profile";
+import { LEGACY_IMPORTED_KEY, legacyJobs, type NewJob, type Placement } from "@/lib/store";
 import { THEMES, useTheme } from "@/lib/theme";
-
-const RAIL_WIDTH = 48;
-import type { NewJob, Placement } from "@/lib/store";
 import { STATUS_LABEL, type Job, type Status } from "@/lib/types";
 import { useFeed } from "@/lib/useFeed";
 import { useJobs } from "@/lib/useJobs";
+import { useNotifications, type AppNotification } from "@/lib/useNotifications";
+import { signOut, useSession, type GoalSettings, type Me } from "@/lib/useSession";
 import { useToday } from "@/lib/useToday";
 import { EditSheet, type EditTarget } from "./EditSheet";
 import { ImportSheet } from "./ImportSheet";
 import { PostDetailSheet } from "./PostDetailSheet";
-import { Toast, cx, type ToastData } from "./ui";
+import { Button, Toast, cx, type ToastData } from "./ui";
 
 /**
  * Open panels live in the web address — `?job=<id>`, `?job=new`, `?paste=1` — so the browser's
@@ -41,16 +41,20 @@ function writePanelUrl(params: Record<string, string> | null) {
   else window.history.replaceState(state, "", url);
 }
 
-/** Shown as the poster until sign-in arrives in step 2. */
-const ADMIN_NAME = "VDSA Admin";
-
 interface AppContextValue {
+  me: Me | null;
+  profile: Profile | null;
+  isAdmin: boolean;
+  saveProfile: (patch: ProfilePatch & { finishOnboarding?: boolean }) => Promise<Profile>;
+  reloadSession: () => Promise<void>;
+
   jobs: Job[];
-  /** Jobs and feed have loaded from storage (always false while rendering on the server). */
+  /** Session, jobs and feed have loaded. */
   ready: boolean;
   today: string;
   progress: GoalProgress | null;
   setGoal: (goal: number) => void;
+  refreshJobs: () => Promise<void>;
 
   posts: FeedPost[];
   seenBefore: string | null;
@@ -71,6 +75,8 @@ interface AppContextValue {
   /** Show a feed post's full details, or the member's own copy if it's already on their board. */
   openPost: (post: FeedPost) => void;
   notify: (title: string, detail?: string, action?: ToastData["action"]) => void;
+  /** Show an error message from a failed request. */
+  fail: (e: unknown) => void;
 
   publishPosts: (items: NewPost[]) => Promise<void>;
   updatePost: (id: string, patch: PostPatch) => Promise<void>;
@@ -92,13 +98,35 @@ export function Ready({ children }: { children: ReactNode }) {
   return (
     <div className="px-4 pt-5 md:px-6" aria-hidden>
       <div className="h-6 w-48 animate-pulse rounded bg-surface-2" />
+      <div className="mt-4 h-24 max-w-xl animate-pulse rounded-xl bg-surface-2/70" />
+    </div>
+  );
+}
+
+/** Pages only admins may see. The server checks too; this just shows a friendly message. */
+export function AdminOnly({ children }: { children: ReactNode }) {
+  const { isAdmin } = useApp();
+  if (isAdmin) return children;
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <ShieldCheck className="mx-auto size-8 text-subtle" />
+      <h1 className="mt-3 text-lg font-semibold">Admins only</h1>
+      <p className="mt-1 text-sm text-muted">This page is for the VDSA admins.</p>
     </div>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const store = useJobs();
-  const feed = useFeed();
+  const session = useSession();
+  const live = session.state.status === "ready" ? session.state : null;
+  const signedIn = !!live;
+  const me = live?.me ?? null;
+  const profile = live?.profile ?? null;
+  const settings: GoalSettings | null = live?.settings ?? null;
+  const isAdmin = me?.role === "admin";
+  const store = useJobs(signedIn);
+  const feed = useFeed(signedIn);
+  const bell = useNotifications(signedIn);
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -109,11 +137,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastData | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const today = useToday();
-  const { settings, setGoal } = useGoalSettings(today);
+  const { setGoal } = session;
+  const dataReady = signedIn && store.ready && feed.ready;
   const progress = useMemo(
     () => (settings && today ? goalProgress(store.jobs, settings.goal, settings.sprintStart, today) : null),
     [store.jobs, settings, today],
   );
+
+  // Signed out: go to sign-in. New member: finish the profile first.
+  useEffect(() => {
+    if (session.state.status === "signedOut") router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+    else if (signedIn && !profile?.onboarded) router.replace("/onboarding");
+  }, [session.state.status, signedIn, profile?.onboarded, pathname, router]);
 
   // Latest jobs/settings for messages computed after an async change.
   const latest = useRef<{ jobs: Job[]; posts: FeedPost[]; settings: GoalSettings | null }>({ jobs: [], posts: [], settings: null });
@@ -125,7 +160,35 @@ export function AppShell({ children }: { children: ReactNode }) {
     (title: string, detail?: string, action?: ToastData["action"]) => setToast({ id: Date.now(), title, detail, action }),
     [],
   );
+  const fail = useCallback((e: unknown) => notify("Couldn't save that", e instanceof Error ? e.message : "Please try again."), [notify]);
   const dismissToast = useCallback(() => setToast(null), []);
+
+  // One time: bring over jobs saved in this browser before accounts existed.
+  const imported = useRef(false);
+  useEffect(() => {
+    if (!dataReady || imported.current) return;
+    imported.current = true;
+    try {
+      if (window.localStorage.getItem(LEGACY_IMPORTED_KEY)) return;
+    } catch {
+      return;
+    }
+    void legacyJobs()
+      .list()
+      .then(async (old) => {
+        if (old.length) {
+          const r = await api<{ imported: number }>("/api/jobs/import", { body: { jobs: old } });
+          if (r.imported) {
+            await store.refresh();
+            notify(`Moved ${r.imported} ${r.imported === 1 ? "job" : "jobs"} into your account`, "Jobs you saved on this device are now on your board everywhere.");
+          }
+        }
+        window.localStorage.setItem(LEGACY_IMPORTED_KEY, new Date().toISOString());
+      })
+      .catch(() => {
+        imported.current = false; // try again next visit
+      });
+  }, [dataReady, store, notify]);
 
   const savedFromFeed = useMemo(() => {
     const map = new Map<string, Job>();
@@ -187,7 +250,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [newJob, router]);
 
-  const { move: storeMove, createMany, update, remove, restore } = store;
+  const { move: storeMove, createMany, update, remove, restore, refresh: refreshJobs } = store;
 
   /** Celebrate a new application, or soften a rejection. Returns false if there was nothing to say. */
   const announce = useCallback(
@@ -213,9 +276,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     (job: Job, status: Status, placement: Placement) => {
       void storeMove(job.id, status, placement).then((moved) => {
         if (job.status !== status && !announce(job, moved)) notify(`${job.company} moved to ${STATUS_LABEL[status]}`);
-      });
+      }, fail);
     },
-    [storeMove, notify, announce],
+    [storeMove, notify, announce, fail],
   );
 
   /** Copy a feed post onto the member's board (once). */
@@ -227,6 +290,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       void (async () => {
+        try {
         const [created] = await createMany([
           {
             company: post.company,
@@ -242,16 +306,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         ]);
         const job = placement === "top" ? created : await storeMove(created.id, status, placement);
         if (!announce({ status: "saved", applied_on: "" }, job)) {
-          notify(`Saved ${post.company}`, "It's in your Saved list. Apply when you're ready.", { label: "Undo", onClick: () => void remove(job.id) });
+          notify(`Saved ${post.company}`, "It's in your Saved list. Apply when you're ready.", { label: "Undo", onClick: () => void remove(job.id).catch(fail) });
+        }
+        } catch (e) {
+          fail(e);
         }
       })();
     },
-    [createMany, storeMove, remove, notify, announce, openJob],
+    [createMany, storeMove, remove, notify, announce, openJob, fail],
   );
 
   // Keep the panels in step with the address: Back/Forward, and opening a bookmarked link.
   useEffect(() => {
-    if (!store.ready || !feed.ready) return;
+    if (!dataReady) return;
     const sync = () => {
       const params = new URL(window.location.href).searchParams;
       const jobId = params.get("job");
@@ -270,7 +337,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
       window.removeEventListener("popstate", sync);
     };
-  }, [store.ready, feed.ready]);
+  }, [dataReady]);
 
   const goToBoard = useCallback(
     (status: Status) => {
@@ -282,7 +349,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   const addJobs = async (items: NewJob[]) => {
-    await createMany(items);
+    try {
+      await createMany(items);
+    } catch (e) {
+      fail(e);
+      return;
+    }
     closePanel();
     goToBoard("saved");
     notify(`Added ${items.length} ${items.length === 1 ? "job" : "jobs"} to Saved`, "They're at the top of your Saved column.");
@@ -294,10 +366,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const publishPosts = useCallback(
     async (items: NewPost[]) => {
-      await publish(items, ADMIN_NAME);
+      await publish(items, me?.name ?? "");
       notify(`Published ${items.length} ${items.length === 1 ? "job" : "jobs"}`, "Members now see them in their job feed.");
     },
-    [publish, notify],
+    [publish, notify, me?.name],
   );
 
   const updatePost = useCallback(
@@ -309,31 +381,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   /**
-   * Delete a post for everyone. Members who only saved it lose it from Saved; anyone who already
-   * applied keeps their card. (Step 2 does the same on the server for every member.)
+   * Delete a post for everyone. The server removes it from every member's Saved column; anyone
+   * who already applied keeps their card. Undo puts both back.
    */
   const deletePost = useCallback(
     async (post: FeedPost) => {
       await removePost(post.id);
-      const dropped = latest.current.jobs.filter((j) => j.source_post_id === post.id && j.status === "saved");
-      const removed = await Promise.all(dropped.map((j) => remove(j.id)));
+      await refreshJobs();
       notify(`Deleted the ${post.company} post`, "Removed from the feed. Anyone who applied keeps it on their board.", {
         label: "Undo",
-        onClick: () => {
-          void restorePost(post.id);
-          for (const j of removed) void restore(j);
-        },
+        onClick: () => void restorePost(post.id).then(refreshJobs, fail),
       });
     },
-    [removePost, restorePost, remove, restore, notify],
+    [removePost, restorePost, refreshJobs, notify, fail],
   );
 
   const value: AppContextValue = {
+    me,
+    profile,
+    isAdmin,
+    saveProfile: session.saveProfile,
+    reloadSession: session.reload,
     jobs: store.jobs,
-    ready: store.ready && feed.ready,
+    ready: dataReady && !!profile?.onboarded,
     today,
     progress,
     setGoal,
+    refreshJobs,
     posts: feed.posts,
     seenBefore: feed.seenBefore,
     savedFromFeed,
@@ -349,171 +423,45 @@ export function AppShell({ children }: { children: ReactNode }) {
     savePost,
     openPost,
     notify,
+    fail,
     publishPosts,
     updatePost,
     deletePost,
   };
 
-  const sidebar = useSidebar();
-  const { layout } = useLayout();
-  const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const { setWidth: saveWidth, setCollapsed, collapsed } = sidebar;
-  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const startX = e.clientX;
-    const startW = sidebar.width;
-    let latestW = startW;
-    const onMove = (ev: PointerEvent) => {
-      latestW = clampWidth(startW + ev.clientX - startX);
-      setDragWidth(latestW);
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      saveWidth(latestW);
-      setDragWidth(null);
-    };
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-
-  // "[" toggles the sidebar.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (layout !== "sidebar") return;
-      if (e.key !== "[" || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.querySelector('[role="dialog"]')) return;
-      e.preventDefault();
-      setCollapsed(!collapsed);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [collapsed, setCollapsed, layout]);
+  if (session.state.status === "error") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-bg px-6 text-center">
+        <div>
+          <h1 className="text-lg font-semibold">Couldn&apos;t load VDSA Jobs</h1>
+          <p className="mt-1 text-sm text-muted">{session.state.message}</p>
+          <Button className="mt-4" variant="primary" onClick={() => void session.reload()}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const nav = { isActive, onNew: () => newJob(pathname === "/board" ? tab : "saved"), onPaste: () => openImport(), feedCount: feed.posts.length, boardCount: store.jobs.length };
+  const onNew = () => newJob(pathname === "/board" ? tab : "saved");
 
   return (
     <AppContext.Provider value={value}>
-      <div style={{ "--chrome": CHROME[layout] } as CSSProperties} className={cx("flex min-h-dvh bg-bg", layout !== "sidebar" && "md:flex-col")}>
-        {layout !== "sidebar" && <TopNav {...nav} />}
-        {/* Desktop side menu: slides closed to a slim rail, and resizes by dragging its edge. */}
-        {layout === "sidebar" && (
-        <aside
-          style={{ width: sidebar.collapsed ? RAIL_WIDTH : (dragWidth ?? sidebar.width) }}
-          className={cx(
-            "sticky top-0 hidden h-dvh shrink-0 overflow-hidden md:block",
-            dragWidth === null && "transition-[width] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
-          )}
-        >
-          <div
-            inert={sidebar.collapsed}
-            style={{ width: dragWidth ?? sidebar.width }}
-            className={cx(
-              "scroll-thin flex h-full flex-col overflow-y-auto overflow-x-hidden px-3 py-4 transition-opacity duration-200",
-              sidebar.collapsed && "opacity-0",
-            )}
-          >
-            <div className="flex items-center justify-between">
-              <Brand />
-              <button
-                type="button"
-                onClick={() => sidebar.setCollapsed(true)}
-                aria-label="Hide sidebar"
-                title="Hide sidebar  ( [ )"
-                className="-mr-1 flex size-8 items-center justify-center rounded-lg text-subtle transition-colors hover:bg-black/[0.05] hover:text-fg"
-              >
-                <PanelLeftClose className="size-[18px]" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => newJob()}
-              className="mt-5 flex h-9 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[13px] font-medium text-fg shadow-sm transition-colors hover:border-line-strong"
-            >
-              <Plus className="size-4" />
-              New job
-              <kbd className="ml-auto rounded border border-line bg-surface px-1.5 font-mono text-[10px] text-muted">N</kbd>
-            </button>
+      <div style={{ "--chrome": CHROME } as CSSProperties} className="flex min-h-dvh flex-col bg-bg">
+        <TopNav isActive={isActive} onNew={onNew} onPaste={() => openImport()} me={me} isAdmin={isAdmin} bell={bell} feedCount={feed.posts.length} boardCount={store.jobs.length} />
 
-            <nav className="mt-4 flex flex-col gap-0.5" aria-label="Main">
-              <NavLink href="/" icon={<HomeIcon className="size-4" />} label="Home" active={isActive("/")} />
-              <NavLink href="/feed" icon={<Newspaper className="size-4" />} label="Job feed" active={isActive("/feed")} count={feed.posts.length || undefined} />
-              <NavLink href="/board" icon={<Kanban className="size-4" />} label="My board" active={isActive("/board")} count={store.jobs.length || undefined} />
-            </nav>
-            <div className="my-3 h-px bg-line" />
-            <nav className="flex flex-col gap-0.5" aria-label="Actions">
-              <NavButton icon={<ClipboardPaste className="size-4" />} label="Paste job posts" onClick={() => openImport()} />
-            </nav>
-            <div className="my-3 h-px bg-line" />
-            <nav className="flex flex-col gap-0.5" aria-label="Admin">
-              <NavLink href="/admin" icon={<ShieldCheck className="size-4" />} label="Admin" active={isActive("/admin")} />
-            </nav>
-            <div className="mt-auto flex flex-col gap-2 pt-4">
-              <LayoutPicker />
-              <ThemePicker />
-              <p className="mt-3 px-2.5 text-[11.5px] leading-5 text-subtle">Preview · data is saved on this device.</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => sidebar.setCollapsed(false)}
-            aria-label="Show sidebar"
-            title="Show sidebar  ( [ )"
-            tabIndex={sidebar.collapsed ? 0 : -1}
-            aria-hidden={!sidebar.collapsed}
-            className={cx(
-              "absolute left-2 top-3.5 flex size-8 items-center justify-center rounded-lg text-muted transition-[opacity,background-color,color] duration-200 hover:bg-black/[0.05] hover:text-fg",
-              sidebar.collapsed ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
-            )}
-          >
-            <PanelLeftOpen className="size-[18px]" />
-          </button>
-
-          {!sidebar.collapsed && (
-            <div
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize sidebar"
-              aria-valuenow={sidebar.width}
-              tabIndex={0}
-              title="Drag to resize · double-click to reset"
-              onPointerDown={startResize}
-              onDoubleClick={() => sidebar.setWidth(SIDEBAR_DEFAULT)}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                  e.preventDefault();
-                  sidebar.setWidth(sidebar.width + (e.key === "ArrowRight" ? 16 : -16));
-                }
-              }}
-              className="group absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none outline-none"
-            >
-              <span className="absolute inset-y-0 right-0.5 w-0.5 rounded-full bg-transparent transition-colors group-hover:bg-line-strong group-focus-visible:bg-accent/60 group-active:bg-accent/60" />
-            </div>
-          )}
-        </aside>
-        )}
-
-        {/* Main raised panel */}
-        <main className={cx("min-w-0 flex-1", layout === "sidebar" ? "md:py-2 md:pr-2" : "md:px-2 md:pb-2")}>
+        <main className="min-w-0 flex-1 md:px-2 md:pb-2">
           <div className="panel-glow flex min-h-dvh flex-col pb-24 md:min-h-[calc(100dvh-var(--chrome)+2px)] md:rounded-2xl md:border md:border-line md:pb-0">
             {/* Phone top bar */}
             <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
               <Brand />
               <div className="-mr-2 flex items-center">
-                <ThemePicker compact />
                 <button type="button" onClick={() => openImport()} aria-label="Paste job posts" className="rounded-lg p-2 text-muted hover:text-fg">
                   <ClipboardPaste className="size-[18px]" />
                 </button>
-                <Link href="/admin" aria-label="Admin" className="rounded-lg p-2 text-muted hover:text-fg">
-                  <ShieldCheck className="size-[18px]" />
-                </Link>
+                <BellMenu bell={bell} />
+                <ProfileMenu me={me} isAdmin={isAdmin} compact />
               </div>
             </div>
 
@@ -526,18 +474,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-panel/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         >
-          <div className="mx-auto flex h-16 max-w-md items-center justify-around px-4">
+          <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
             <TabLink href="/" icon={<HomeIcon className="size-5" />} label="Home" active={isActive("/")} />
-            <TabLink href="/feed" icon={<Newspaper className="size-5" />} label="Feed" active={isActive("/feed")} />
+            <TabLink href="/for-you" icon={<Sparkles className="size-5" />} label="For you" active={isActive("/for-you")} />
             <button
               type="button"
-              onClick={() => newJob(pathname === "/board" ? tab : "saved")}
+              onClick={onNew}
               aria-label="New job"
               className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-fg shadow-primary active:scale-95"
             >
               <Plus className="size-5" />
             </button>
             <TabLink href="/board" icon={<Kanban className="size-5" />} label="Board" active={isActive("/board")} />
+            <TabLink href="/resume" icon={<FileText className="size-5" />} label="Resume" active={isActive("/resume")} />
           </div>
         </nav>
 
@@ -556,20 +505,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           target={editing}
           onClose={closePanel}
           onSave={async (draft, target) => {
-            if (target.mode === "edit") {
-              const saved = await update(target.job.id, draft);
-              if (!announce(target.job, saved)) notify(`Saved changes to ${saved.company}`);
-            } else {
-              const [created] = await createMany([draft]);
-              goToBoard(draft.status);
-              if (!announce({ status: "saved", applied_on: "" }, created)) notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
+            try {
+              if (target.mode === "edit") {
+                const saved = await update(target.job.id, draft);
+                if (!announce(target.job, saved)) notify(`Saved changes to ${saved.company}`);
+              } else {
+                const [created] = await createMany([draft]);
+                goToBoard(draft.status);
+                if (!announce({ status: "saved", applied_on: "" }, created)) notify(`Added ${draft.company} to ${STATUS_LABEL[draft.status]}`);
+              }
+              closePanel();
+            } catch (e) {
+              fail(e);
             }
-            closePanel();
           }}
           onDelete={async (job) => {
-            const removed = await remove(job.id);
-            closePanel();
-            notify(`Deleted ${job.company}`, "Removed from your board.", { label: "Undo", onClick: () => void restore(removed) });
+            try {
+              const removed = await remove(job.id);
+              closePanel();
+              notify(`Deleted ${job.company}`, "Removed from your board.", { label: "Undo", onClick: () => void restore(removed).catch(fail) });
+            } catch (e) {
+              fail(e);
+            }
           }}
         />
 
@@ -581,7 +538,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 // ---------------------------------------------------------------------------
 
-function Brand() {
+export function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2 px-1.5">
       <span aria-hidden className="relative flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold tracking-tight text-primary-fg">
@@ -595,28 +552,42 @@ function Brand() {
   );
 }
 
-interface NavProps {
+const MAIN_NAV = [
+  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/for-you", label: "For you", Icon: Sparkles },
+  { href: "/feed", label: "Job feed", Icon: Newspaper },
+  { href: "/board", label: "My board", Icon: Kanban },
+  { href: "/resume", label: "Resume", Icon: FileText },
+  { href: "/reach-out", label: "Reach out", Icon: Handshake },
+] as const;
+
+type Bell = ReturnType<typeof useNotifications>;
+
+/** Brand left, pill navigation centred, actions right. Desktop only. */
+function TopNav({
+  isActive,
+  onNew,
+  onPaste,
+  me,
+  isAdmin,
+  bell,
+  feedCount,
+  boardCount,
+}: {
   isActive: (href: string) => boolean;
   onNew: () => void;
   onPaste: () => void;
+  me: Me | null;
+  isAdmin: boolean;
+  bell: Bell;
   feedCount: number;
   boardCount: number;
-}
-
-const MAIN_NAV = [
-  { href: "/", label: "Home", Icon: HomeIcon },
-  { href: "/feed", label: "Job feed", Icon: Newspaper },
-  { href: "/board", label: "My board", Icon: Kanban },
-  { href: "/admin", label: "Admin", Icon: ShieldCheck },
-] as const;
-
-/** Layout B: brand left, pill navigation centred, actions right. Desktop only. */
-function TopNav({ isActive, onNew, onPaste, feedCount, boardCount }: NavProps) {
+}) {
   const counts: Record<string, number> = { "/feed": feedCount, "/board": boardCount };
   return (
-    <header className="sticky top-0 z-20 hidden h-14 grid-cols-[1fr_auto_1fr] items-center gap-4 bg-bg/85 px-4 backdrop-blur-md md:grid">
+    <header className="sticky top-0 z-20 hidden h-14 grid-cols-[auto_1fr_auto] items-center gap-3 bg-bg/85 px-4 backdrop-blur-md md:grid xl:grid-cols-[1fr_auto_1fr]">
       <Brand />
-      <nav aria-label="Main" className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+      <nav aria-label="Main" className="flex min-w-0 items-center gap-0.5 justify-self-center rounded-full border border-line bg-panel p-1 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         {MAIN_NAV.map(({ href, label, Icon }) => {
           const active = isActive(href);
           return (
@@ -624,77 +595,46 @@ function TopNav({ isActive, onNew, onPaste, feedCount, boardCount }: NavProps) {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
+              title={label}
               className={cx(
-                "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                "flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors",
                 active ? "bg-select text-select-fg" : "text-muted hover:bg-nav-hover hover:text-fg",
               )}
             >
-              <Icon className="size-4" />
-              {label}
-              {counts[href] ? <span className={cx("text-[11.5px] tabular-nums", active ? "text-select-fg/60" : "text-subtle")}>{counts[href]}</span> : null}
+              <Icon className="size-4 shrink-0" />
+              <span className={cx(!active && "hidden lg:inline")}>{label}</span>
+              {counts[href] ? <span className={cx("hidden text-[11.5px] tabular-nums xl:inline", active ? "text-select-fg/60" : "text-subtle")}>{counts[href]}</span> : null}
             </Link>
           );
         })}
       </nav>
-      <div className="flex items-center justify-end gap-1.5">
+      <div className="flex items-center justify-end gap-1">
         <button
           type="button"
           onClick={onPaste}
-          className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-nav-hover hover:text-fg"
+          title="Paste job posts"
+          className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted transition-colors hover:bg-nav-hover hover:text-fg"
         >
           <ClipboardPaste className="size-4" />
-          Paste posts
+          <span className="hidden xl:inline">Paste posts</span>
         </button>
-        <AppearanceMenu />
         <button
           type="button"
           onClick={onNew}
-          className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-fg shadow-primary transition-colors hover:bg-primary-hover"
+          className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-fg shadow-primary transition-colors hover:bg-primary-hover"
         >
           <Plus className="size-4" />
-          New job
+          <span className="hidden lg:inline">New job</span>
         </button>
+        <BellMenu bell={bell} />
+        <ProfileMenu me={me} isAdmin={isAdmin} />
       </div>
     </header>
   );
 }
 
-const LAYOUT_ICON: Record<LayoutId, typeof PanelLeft> = { sidebar: PanelLeft, topbar: LayoutDashboard, focus: PanelTop };
-
-/** Layout switcher: three icons (sidebar, top bar, dock). */
-function LayoutPicker() {
-  const { layout, setLayout } = useLayout();
-  return (
-    <div className="flex items-center gap-2 px-2.5">
-      <span className="mr-auto text-[12px] text-subtle">Layout</span>
-      <div role="radiogroup" aria-label="Layout" className="flex items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 ring-1 ring-line">
-        {LAYOUTS.map((l) => {
-          const Icon = LAYOUT_ICON[l.id];
-          return (
-            <button
-              key={l.id}
-              type="button"
-              role="radio"
-              aria-checked={layout === l.id}
-              aria-label={`${l.label} layout`}
-              title={`${l.label}: ${l.hint}`}
-              onClick={() => setLayout(l.id)}
-              className={cx(
-                "flex h-6 w-7 items-center justify-center rounded-md transition-colors",
-                layout === l.id ? "bg-panel text-accent shadow-sm" : "text-subtle hover:text-fg",
-              )}
-            >
-              <Icon className="size-3.5" />
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** A small "Appearance" pop-over with the layout and theme pickers (used by the top bar). */
-function AppearanceMenu() {
+/** A click-away pop-over anchored under its button. */
+function usePopover() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -708,41 +648,126 @@ function AppearanceMenu() {
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
+  return { open, setOpen, ref };
+}
+
+const popClass = "absolute right-0 top-full z-40 mt-2 animate-fade-in rounded-xl border border-line bg-panel shadow-[0_12px_32px_-12px_rgba(16,24,40,0.3)]";
+
+function BellMenu({ bell }: { bell: Bell }) {
+  const { open, setOpen, ref } = usePopover();
+  const router = useRouter();
+  const go = (n: AppNotification) => {
+    setOpen(false);
+    if (n.href) router.push(n.href);
+  };
   return (
     <div ref={ref} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Appearance"
+        onClick={() => {
+          setOpen((o) => !o);
+          if (!open) void bell.markRead();
+        }}
+        aria-label={bell.unread ? `Notifications, ${bell.unread} new` : "Notifications"}
         aria-expanded={open}
-        title="Appearance"
-        className={cx(
-          "flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-nav-hover hover:text-fg",
-          open && "bg-nav-hover text-fg",
-        )}
+        className={cx("relative flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-nav-hover hover:text-fg", open && "bg-nav-hover text-fg")}
       >
-        <Palette className="size-4" />
+        <Bell className="size-[18px] md:size-4" />
+        {bell.unread > 0 && (
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-white">
+            {bell.unread > 9 ? "9+" : bell.unread}
+          </span>
+        )}
       </button>
       {open && (
-        <div
-          role="dialog"
-          aria-label="Appearance"
-          className={cx(
-            "absolute right-0 z-40 flex w-64 animate-fade-in flex-col gap-2.5 rounded-xl border border-line bg-panel py-3 shadow-[0_12px_32px_-12px_rgba(16,24,40,0.3)]",
-            "top-full mt-2",
+        <div role="dialog" aria-label="Notifications" className={cx(popClass, "w-[min(22rem,calc(100vw-2rem))] py-2")}>
+          <p className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Notifications</p>
+          {bell.items.length === 0 ? (
+            <p className="px-3.5 py-6 text-center text-[13px] text-muted">Nothing yet. Referral requests and job suggestions show up here.</p>
+          ) : (
+            <ul className="scroll-thin max-h-[60vh] overflow-y-auto">
+              {bell.items.map((n) => (
+                <li key={n.id}>
+                  <button type="button" onClick={() => go(n)} className="flex w-full gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-nav-hover">
+                    <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-accent")} />
+                    <span className="min-w-0">
+                      <span className="block text-[13px] font-medium leading-5">{n.title}</span>
+                      {n.body && <span className="block text-[12.5px] leading-5 text-muted">{n.body}</span>}
+                      <span className="block text-[11.5px] text-subtle">{timeAgo(n.created_at)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-        >
-          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted">Appearance</p>
-          <LayoutPicker />
-          <ThemePicker />
         </div>
       )}
     </div>
   );
 }
 
-/** Colour-theme switcher: one dot per look. Full row with a label in the sidebar, dots only on phones. */
-function ThemePicker({ compact }: { compact?: boolean }) {
+function ProfileMenu({ me, isAdmin, compact }: { me: Me | null; isAdmin: boolean; compact?: boolean }) {
+  const { open, setOpen, ref } = usePopover();
+  const router = useRouter();
+  const initials = (me?.name || me?.email || "?")
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  const item = "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-fg transition-colors hover:bg-nav-hover";
+  const close = () => setOpen(false);
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Your profile and settings"
+        aria-expanded={open}
+        className="flex items-center gap-1 rounded-full p-0.5 pr-1 transition-colors hover:bg-nav-hover"
+      >
+        <span className="flex size-7 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-fg ring-1 ring-line">{initials}</span>
+        {!compact && <ChevronDown className="size-3.5 text-subtle" />}
+      </button>
+      {open && (
+        <div role="menu" className={cx(popClass, "w-64 p-1.5")}>
+          <div className="px-2.5 pb-2 pt-1.5">
+            <p className="truncate text-[13px] font-semibold">{me?.name ? me.name : "Member"}</p>
+            <p className="truncate text-[12px] text-muted">{me?.email}</p>
+          </div>
+          <div className="my-1 h-px bg-line" />
+          <Link href="/profile" onClick={close} className={item} role="menuitem">
+            <UserRound className="size-4 text-subtle" /> My profile
+          </Link>
+          <Link href="/resume" onClick={close} className={item} role="menuitem">
+            <FileText className="size-4 text-subtle" /> Resume &amp; skills
+          </Link>
+          <Link href="/feed" onClick={close} className={cx(item, "md:hidden")} role="menuitem">
+            <Newspaper className="size-4 text-subtle" /> Job feed
+          </Link>
+          <Link href="/reach-out" onClick={close} className={cx(item, "md:hidden")} role="menuitem">
+            <Handshake className="size-4 text-subtle" /> Reach out
+          </Link>
+          {isAdmin && (
+            <Link href="/admin" onClick={close} className={item} role="menuitem">
+              <ShieldCheck className="size-4 text-subtle" /> Admin
+            </Link>
+          )}
+          <div className="my-1 h-px bg-line" />
+          <div className="py-1.5">
+            <ThemePicker />
+          </div>
+          <div className="my-1 h-px bg-line" />
+          <button type="button" role="menuitem" className={item} onClick={() => void signOut((p) => router.replace(p))}>
+            <LogOut className="size-4 text-subtle" /> Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ThemePicker({ compact }: { compact?: boolean }) {
   const { theme, setTheme } = useTheme();
   return (
     <div className={cx("flex items-center", compact ? "mr-1 gap-1" : "gap-2 px-2.5")}>
@@ -770,40 +795,19 @@ function ThemePicker({ compact }: { compact?: boolean }) {
   );
 }
 
-const navClass = (active?: boolean) =>
-  cx(
-    "flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors disabled:opacity-40",
-    active ? "bg-panel font-medium text-fg shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-line" : "text-muted hover:bg-nav-hover hover:text-fg",
-  );
-
-function NavLink({ href, icon, label, active, count }: { href: string; icon: ReactNode; label: string; active?: boolean; count?: number }) {
-  return (
-    <Link href={href} aria-current={active ? "page" : undefined} className={navClass(active)}>
-      <span className={active ? "text-accent" : "text-subtle"}>{icon}</span>
-      {label}
-      {count !== undefined && <span className="ml-auto text-xs tabular-nums text-subtle">{count}</span>}
-    </Link>
-  );
-}
-
-function NavButton({ icon, label, onClick, disabled }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} className={navClass(false)}>
-      <span className="text-subtle">{icon}</span>
-      {label}
-    </button>
-  );
-}
 
 function TabLink({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active?: boolean }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cx("flex w-16 flex-col items-center gap-1 py-1 text-[11px] font-medium transition-colors", active ? "text-accent" : "text-subtle")}
+      className={cx("flex w-14 flex-col items-center gap-1 py-1 text-[11px] font-medium transition-colors", active ? "text-accent" : "text-subtle")}
     >
       {icon}
       {label}
     </Link>
   );
 }
+
+/** First name for greetings, or "" before the profile has one. */
+export const useFirstName = () => firstName(useApp().profile?.name ?? "");
