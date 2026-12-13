@@ -9,13 +9,60 @@ import { useApp } from "./AppShell";
 import { FeedFilters, useNow } from "./Feed";
 import { ImportSheet } from "./ImportSheet";
 import { MatchesSheet } from "./MatchesSheet";
+import { AdminImpact } from "./AdminImpact";
+import { AdminMembers } from "./AdminMembers";
 import { PostSheet } from "./PostSheet";
 import { Button, cx, inputClass } from "./ui";
 
+type AdminTab = "jobs" | "impact" | "members";
+
 export function AdminView() {
+  const [tab, setTab] = useState<AdminTab>("jobs");
+  const [posting, setPosting] = useState(false);
+  return (
+    <section className="px-4 pb-8 pt-4 md:px-6 md:pt-5">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-[20px] font-semibold tracking-[-0.02em]">Admin</h1>
+        <p className="text-[13px] text-muted">Post jobs, see whether members are applying, and manage who can join.</p>
+        {tab === "jobs" && (
+          <div className="ml-auto">
+            <Button size="sm" variant="primary" onClick={() => setPosting(true)}>
+              <Plus className="size-3.5" />
+              Post jobs
+            </Button>
+          </div>
+        )}
+      </header>
+      <div role="tablist" className="mt-3 flex gap-5 border-b border-line">
+        {(
+          [
+            ["jobs", "Jobs"],
+            ["impact", "Impact"],
+            ["members", "Member list"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={cx("-mb-px h-10 border-b-2 text-[13.5px] font-medium", tab === id ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "jobs" && <AdminJobs posting={posting} setPosting={setPosting} />}
+      {tab === "impact" && <AdminImpact />}
+      {tab === "members" && <AdminMembers />}
+    </section>
+  );
+}
+
+function AdminJobs({ posting, setPosting }: { posting: boolean; setPosting: (v: boolean) => void }) {
   const { posts, publishPosts, updatePost, deletePost } = useApp();
   const now = useNow();
-  const [posting, setPosting] = useState(false);
   const [editing, setEditing] = useState<FeedPost | null>(null);
   const [matching, setMatching] = useState<FeedPost | null>(null);
   const [range, setRange] = useState<FeedRange>("recent");
@@ -48,23 +95,7 @@ export function AdminView() {
   };
 
   return (
-    <section className="px-4 pb-8 pt-4 md:px-6 md:pt-5">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em]">Admin</h1>
-        <p className="text-[13px] text-muted">Post jobs to every member&apos;s feed, edit or remove them.</p>
-        <div className="ml-auto">
-          <Button size="sm" variant="primary" onClick={() => setPosting(true)}>
-            <Plus className="size-3.5" />
-            Post jobs
-          </Button>
-        </div>
-      </header>
-
-      <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] leading-5 text-amber-900">
-        Preview: anyone can open this page for now, and posts are saved on this device only. Sign-in, the 4 admin accounts and the shared
-        database come next.
-      </p>
-
+    <div>
       <dl className="mt-4 grid grid-cols-3 gap-2 sm:max-w-md">
         {stats.map((s) => (
           <div key={s.label} className="rounded-xl border border-line bg-surface px-3 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
@@ -124,7 +155,7 @@ export function AdminView() {
           setEditing(null);
         }}
       />
-    </section>
+    </div>
   );
 }
 

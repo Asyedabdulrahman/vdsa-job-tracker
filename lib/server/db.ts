@@ -25,7 +25,7 @@ async function connectPostgres(url: string): Promise<DB> {
   const pool = new Pool({
     connectionString: url,
     max: Number(process.env.DB_POOL_MAX ?? 5),
-    ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false },
+    ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: true },
   });
   const db = drizzlePg(pool, { schema });
   if (process.env.DB_AUTO_MIGRATE !== "false") {
