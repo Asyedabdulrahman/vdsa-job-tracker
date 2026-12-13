@@ -6,6 +6,7 @@ import { formatTimestamp, todayLocal } from "@/lib/date";
 import { isSafeHttpUrl, withStatus } from "@/lib/jobs";
 import { EMPTY_FIELDS, FIELD_KEYS, STATUSES, STATUS_LABEL, type Job, type JobFields, type Status } from "@/lib/types";
 import { Button, Field, Sheet, StatusDot, cx, inputClass } from "./ui";
+import { ReferrersHint } from "./ReferrersHint";
 
 type Draft = JobFields & { status: Status };
 
@@ -134,6 +135,7 @@ function EditForm({ target, onClose, onSave, onDelete }: Props & { target: EditT
                 </a>
               )
             )}
+            {target.mode === "edit" && <ReferrersHint company={target.job.company} postId={target.job.source_post_id || undefined} />}
             {text("referral", "Referral", { placeholder: "Who referred you?" })}
             {text("expected_ctc", "Your expected CTC", { placeholder: "e.g. 22 LPA" })}
             <Field label="Notes">

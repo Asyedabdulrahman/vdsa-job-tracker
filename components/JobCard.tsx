@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Bell, Check, ChevronDown, FileText, MapPin } from "lucide-react";
+import { ArrowUpRight, Bell, Check, ChevronDown, FileText, HandHeart, MapPin } from "lucide-react";
 import Link from "next/link";
 import { memo, type DragEvent } from "react";
 import { formatShortDate } from "@/lib/date";
@@ -107,6 +107,12 @@ export const JobCard = memo(function JobCard({ job, today, dragging, onOpen, onS
             <Chip>Follow up {formatShortDate(job.next_follow_up)}</Chip>
           ) : null}
           {job.applied_on && job.status !== "saved" && <Chip>Applied {formatShortDate(job.applied_on)}</Chip>}
+          {job.referral && (
+            <Chip tone={/^Referred by /.test(job.referral) ? "sky" : "neutral"}>
+              <HandHeart className="size-3" />
+              <span className="max-w-[160px] truncate">{job.referral}</span>
+            </Chip>
+          )}
           {job.resume_doc_id && (
             <Link
               href={`/resume/${job.resume_doc_id}`}

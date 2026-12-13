@@ -7,6 +7,7 @@ import { isSafeHttpUrl, linkHost } from "@/lib/jobs";
 import type { MatchBreakdown } from "@/lib/match";
 import type { Status } from "@/lib/types";
 import { MatchPanel } from "./Match";
+import { ReferrersHint } from "./ReferrersHint";
 import { Button, Sheet, cx } from "./ui";
 
 /**
@@ -81,6 +82,7 @@ function Details({ post, match, onClose, onSave }: { post: FeedPost; match: Matc
         {/* Right: how well the member fits, then the Application panel waiting for them to start tracking. */}
         <div className="flex min-w-0 flex-col gap-4">
         <MatchPanel match={match} postId={post.id} />
+        <ReferrersHint company={post.company} postId={post.id} />
         <div
           className={cx(
             "flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-surface-2/50 p-6 text-center",
