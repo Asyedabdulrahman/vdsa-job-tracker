@@ -114,8 +114,8 @@ export function HomeView() {
 export function ColumnTitle({ title, count, action, className }: { title: string; count?: number; action?: ReactNode; className?: string }) {
   return (
     <div className={cx("mb-2 flex h-6 items-center gap-2", className)}>
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{title}</h2>
-      {count !== undefined && count > 0 && <span className="text-[12px] tabular-nums text-subtle">{count}</span>}
+      <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-subtle">{title}</h2>
+      {count !== undefined && count > 0 && <span className="font-mono text-[11px] tabular-nums text-subtle">{count}</span>}
       {action && <span className="ml-auto text-[12.5px] font-medium text-muted hover:text-fg [&_a]:underline-offset-4 hover:[&_a]:underline">{action}</span>}
     </div>
   );

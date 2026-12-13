@@ -14,7 +14,7 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-ink shadow-[0_1px_2px_rgba(16,24,40,0.08)]",
+  primary: "bg-primary text-primary-fg shadow-primary hover:bg-primary-hover",
   secondary: "bg-surface-2/60 text-fg border border-line hover:bg-surface-2",
   ghost: "text-muted hover:text-fg hover:bg-surface-2",
   danger: "bg-rose-600 text-white hover:bg-rose-700",
@@ -244,7 +244,7 @@ export function Toast({ toast, onDismiss, raised }: { toast: ToastData | null; o
                 toast.action!.onClick();
                 onDismiss();
               }}
-              className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-sky-300 hover:bg-white/10"
+              className="shrink-0 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-toast-link hover:bg-white/10"
             >
               {toast.action.label}
             </button>

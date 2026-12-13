@@ -92,7 +92,7 @@ export const JobCard = memo(function JobCard({ job, today, dragging, onOpen, onS
               }}
               onKeyDown={(e) => e.stopPropagation()}
               draggable={false}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-ink"
+              className="inline-flex h-7 items-center gap-1 rounded-full bg-primary px-2.5 text-xs font-medium text-primary-fg transition-colors hover:bg-primary-hover"
             >
               <Check className="size-3.5" />I applied
             </button>

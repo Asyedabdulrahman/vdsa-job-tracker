@@ -172,7 +172,7 @@ export function StatusTabs({
               aria-pressed={on}
               className={cx(
                 "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium transition-colors",
-                on ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg",
+                on ? "bg-primary text-primary-fg shadow-sm" : "text-muted hover:text-fg",
               )}
             >
               {STATUS_LABEL[s]}

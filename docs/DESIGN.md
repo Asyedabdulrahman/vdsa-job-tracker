@@ -2,7 +2,9 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v6.1 (current):** the default layout is **Focus**: the top bar (pill navigation) with the focused Home (hero progress banner, then tabs). The floating dock was removed. Dashboard and Sidebar stay available under Appearance; a stored "dock" choice maps to Focus.
+> **v7 (current):** **Paper** theme is the default, inspired by engineerpath.site's palette: warm paper (#f5f3ed panel, #ebe9e0 frame), olive-black ink (#262822), one terracotta accent (#df623f) used sparingly (dots, ring, tab underline, focus). Main buttons are dark ink with a pressed bottom edge (`--primary-*`); selected states are quiet ink-on-paper (`--select-*`). Fonts: DM Sans, DM Mono for small uppercase labels, Instrument Serif italic for emphasis ("to go.", "jobs"). Tighter corners (6–12px). Hero banner on a faint dot grid. Indigo, Ocean and Teal remain under Appearance; Copper was removed (too close to Paper).
+
+> **v6.1:** the default layout is **Focus**: the top bar (pill navigation) with the focused Home (hero progress banner, then tabs). The floating dock was removed. Dashboard and Sidebar stay available under Appearance; a stored "dock" choice maps to Focus.
 
 > **v6:** three desktop layouts, picked under Appearance (sidebar footer, or the palette button in the top bar / dock): **A Sidebar** (side menu, two-column Home), **B Top bar** (pill navigation, dashboard tiles: progress, pipeline, last 7 days, new jobs, saved, follow-ups), **C Dock** (floating bottom dock with hover labels, focused Home with a hero progress banner and tabs). Phones keep the stacked Home and bottom tab bar in all three. Pages size themselves with `--chrome` (see `lib/layout.ts`).
 

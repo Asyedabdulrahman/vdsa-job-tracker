@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 export const THEMES = [
+  { id: "paper", label: "Paper", swatch: "#df623f" },
   { id: "indigo", label: "Indigo", swatch: "#4f46e5" },
   { id: "ocean", label: "Ocean", swatch: "#2563eb" },
   { id: "teal", label: "Teal", swatch: "#0f766e" },
-  { id: "copper", label: "Copper", swatch: "#c2410c" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
@@ -15,7 +15,7 @@ export const THEME_KEY = "vdsa-job-tracker:theme:v1";
 const listeners = new Set<() => void>();
 
 export const parseTheme = (raw: string | null): ThemeId =>
-  THEMES.some((t) => t.id === raw) ? (raw as ThemeId) : "indigo";
+  THEMES.some((t) => t.id === raw) ? (raw as ThemeId) : "paper";
 
 function read(): string | null {
   try {

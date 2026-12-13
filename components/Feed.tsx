@@ -34,7 +34,7 @@ export function FeedFilters({ range, onChange, className }: { range: FeedRange; 
           onClick={() => onChange(r.id)}
           className={cx(
             "h-7 shrink-0 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-medium transition-colors",
-            range === r.id ? "border-accent/30 bg-accent-soft text-accent-ink" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg",
+            range === r.id ? "border-select-border bg-select text-select-fg" : "border-line bg-surface text-muted hover:border-line-strong hover:text-fg",
           )}
         >
           {r.label}
@@ -138,7 +138,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
               e.stopPropagation();
               onSave(post);
             }}
-            className="inline-flex h-7 items-center gap-1 rounded-full border border-accent/20 bg-accent-soft px-2.5 text-[12px] font-medium text-accent-ink transition-colors hover:border-accent/40 hover:bg-accent-soft-hover"
+            className="inline-flex h-7 items-center gap-1 rounded-full border border-select-border bg-select px-2.5 text-[12px] font-medium text-select-fg transition-colors hover:bg-select-hover"
           >
             <Plus className="size-3.5" />
             Save

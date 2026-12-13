@@ -2,9 +2,65 @@
 
 :root {
   color-scheme: light;
+  /* Paper (default): warm paper, olive-black ink, one terracotta accent. */
+  --bg: #ebe9e0;          /* frame + top bar */
+  --panel: #f5f3ed;       /* paper main panel */
+  --surface: #fbfaf6;     /* cards, inputs */
+  --surface-2: #efede6;   /* columns, chips, segmented track */
+  --line: #dfddd2;
+  --line-strong: #d1d1c6;
+  --fg: #262822;          /* olive-black ink */
+  --muted: #5d6057;
+  --subtle: #73756c;
+  --accent: #df623f;      /* terracotta */
+  --accent-fg: #ffffff;
+  --accent-soft: #fbebe4;
+  --accent-soft-hover: #f6d9cd;
+  --accent-ink: #b4472a;
+  --nav-hover: rgba(38, 40, 34, 0.05);
+  --toast: #262822;
+  --toast-link: #f2a58d;
+  --glow: #f5f3ed;
+  --success: #059669;
+  /* Main buttons are dark ink with a "pressed" bottom edge. */
+  --primary: #262822;
+  --primary-fg: #f8f6ed;
+  --primary-hover: #34372f;
+  --primary-shadow: 0 2px 0 #1d1e18, 0 4px 10px rgba(34, 37, 27, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  /* Selected states (active tab, chosen filter, Save buttons): quiet ink on paper. */
+  --select-bg: rgba(38, 40, 34, 0.07);
+  --select-bg-hover: rgba(38, 40, 34, 0.11);
+  --select-fg: #262822;
+  --select-border: rgba(38, 40, 34, 0.16);
+  /* Tighter corners. */
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
+}
+
+/* Shared base for the white themes: main buttons use the theme colour, standard corners. */
+:root:is([data-theme="indigo"], [data-theme="ocean"], [data-theme="teal"]) {
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --primary: var(--accent);
+  --primary-fg: var(--accent-fg);
+  --primary-hover: var(--accent-ink);
+  --primary-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+  --toast-link: #7dd3fc;
+  --select-bg: var(--accent-soft);
+  --select-bg-hover: var(--accent-soft-hover);
+  --select-fg: var(--accent-ink);
+  --select-border: color-mix(in srgb, var(--accent) 25%, transparent);
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}
+
+/* Alternative looks to compare, picked under Appearance. */
+:root[data-theme="indigo"] {
   --bg: #f5f6f8;          /* cool gray frame + side menu */
-  --panel: #ffffff;       /* white main panel */
-  --surface: #ffffff;     /* cards, inputs */
   --surface-2: #f6f7f9;   /* columns, chips, segmented track */
   --line: #e4e7ec;
   --line-strong: #d0d5dd;
@@ -19,10 +75,8 @@
   --nav-hover: rgba(234, 236, 240, 0.6);
   --toast: #101828;
   --glow: #fafbfc;
-  --success: #059669;
 }
 
-/* Alternative looks to compare. Picked from the sidebar; indigo is the saved default. */
 :root[data-theme="ocean"] {
   --bg: #f4f7fb;
   --surface-2: #f5f8fc;
@@ -55,22 +109,6 @@
   --toast: #0f1f1f;
   --glow: #f9fcfc;
 }
-:root[data-theme="copper"] {
-  --bg: #f5f5f4;
-  --surface-2: #f7f7f6;
-  --line: #e7e5e4;
-  --line-strong: #d6d3d1;
-  --fg: #1c1917;
-  --muted: #57534e;
-  --subtle: #78716c;
-  --accent: #c2410c;
-  --accent-soft: #fff7ed;
-  --accent-soft-hover: #ffedd5;
-  --accent-ink: #9a3412;
-  --nav-hover: rgba(231, 229, 228, 0.7);
-  --toast: #1c1917;
-  --glow: #fafaf9;
-}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -91,8 +129,18 @@
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-nav-hover: var(--nav-hover);
   --color-toast: var(--toast);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-toast-link: var(--toast-link);
+  --color-select: var(--select-bg);
+  --color-select-hover: var(--select-bg-hover);
+  --color-select-fg: var(--select-fg);
+  --color-select-border: var(--select-border);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-hover: var(--primary-hover);
+  --shadow-primary: var(--primary-shadow);
+  --font-sans: var(--font-dm-sans);
+  --font-mono: var(--font-dm-mono);
+  --font-serif: var(--font-instrument-serif);
 
   --animate-sheet-up: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-sheet-left: sheet-left 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -165,4 +213,15 @@ body {
   label:has(> select) {
     cursor: pointer;
   }
+}
+
+/* Home hero banner: plain paper with a faint dot grid (Paper), a soft tint of the theme colour (others). */
+.hero-surface {
+  background-color: var(--surface);
+  background-image: radial-gradient(rgba(38, 40, 34, 0.09) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+:root:is([data-theme="indigo"], [data-theme="ocean"], [data-theme="teal"]) .hero-surface {
+  background-image: linear-gradient(135deg, var(--accent-soft), var(--panel) 70%);
+  background-size: auto;
 }

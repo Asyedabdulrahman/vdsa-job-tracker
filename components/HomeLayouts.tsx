@@ -185,9 +185,8 @@ function Hero({ greeting, progress, onGoalChange }: { greeting: string; progress
   return (
     <section
       aria-label="Application goal"
-      className="relative overflow-hidden rounded-3xl border border-line bg-[linear-gradient(135deg,var(--accent-soft),var(--panel)_70%)] p-7"
+      className="relative overflow-hidden rounded-3xl border border-line hero-surface p-7"
     >
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-accent/10 blur-3xl" />
       <div className="relative flex items-center gap-7">
         <GoalRing done={done} goal={goal} size={128} stroke={10}>
           <div className="text-center leading-none" role="img" aria-label={`${done} of ${goal} applications this sprint`}>
@@ -196,8 +195,21 @@ function Hero({ greeting, progress, onGoalChange }: { greeting: string; progress
           </div>
         </GoalRing>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium text-accent-ink">{greeting}</p>
-          <h1 className="mt-1 text-[28px] font-semibold leading-tight tracking-[-0.02em]">{left === 0 ? "Goal reached. Well done!" : `${left} applications to go`}</h1>
+          <p className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-subtle">
+            <span aria-hidden className="size-1.5 rounded-full bg-accent" />
+            {greeting}
+          </p>
+          <h1 className="mt-2 text-[32px] font-medium leading-[1.1] tracking-[-0.03em]">
+            {left === 0 ? (
+              <>
+                Goal reached. <em className="font-serif font-normal tracking-normal">Well done.</em>
+              </>
+            ) : (
+              <>
+                {left} applications <em className="font-serif font-normal tracking-normal">to go.</em>
+              </>
+            )}
+          </h1>
           <p className="mt-1 text-[13.5px] text-muted">
             Day {sprint.day} of 30 · {daysLeft} days left · ends {formatShortDate(sprint.end)}
           </p>
@@ -262,7 +274,7 @@ export function HomeFocus({ greeting }: { greeting: string }) {
               <span
                 className={cx(
                   "rounded-full px-1.5 text-[11px] tabular-nums",
-                  tab === t.id ? "bg-accent-soft text-accent-ink" : "bg-surface-2 text-subtle",
+                  tab === t.id ? "bg-select text-select-fg" : "bg-surface-2 text-subtle",
                 )}
               >
                 {t.count}

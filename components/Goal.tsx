@@ -87,7 +87,7 @@ export function GoalPicker({ goal, onChange }: { goal: number; onChange: (g: num
           type="button"
           aria-pressed={g === goal}
           onClick={() => onChange(g)}
-          className={cx("h-6 rounded-md px-2.5 text-[12px] font-medium tabular-nums transition-colors", g === goal ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-fg")}
+          className={cx("h-6 rounded-md px-2.5 text-[12px] font-medium tabular-nums transition-colors", g === goal ? "bg-primary text-primary-fg shadow-sm" : "text-muted hover:text-fg")}
         >
           {g}
         </button>

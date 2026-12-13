@@ -533,7 +533,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => newJob(pathname === "/board" ? tab : "saved")}
               aria-label="New job"
-              className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-fg shadow-lg shadow-accent/30 active:scale-95"
+              className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-fg shadow-primary active:scale-95"
             >
               <Plus className="size-5" />
             </button>
@@ -584,10 +584,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 function Brand() {
   return (
     <Link href="/" className="flex items-center gap-2 px-1.5">
-      <span aria-hidden className="flex size-6 items-center justify-center rounded-md bg-accent text-[11px] font-bold tracking-tight text-accent-fg shadow-sm shadow-accent/30">
+      <span aria-hidden className="relative flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold tracking-tight text-primary-fg">
         V
+        <span className="absolute -right-0.5 -top-0.5 size-2 rounded-[2px] bg-accent ring-2 ring-bg" />
       </span>
-      <span className="text-[15px] font-semibold leading-none tracking-[-0.02em]">VDSA Jobs</span>
+      <span className="text-[15px] font-semibold leading-none tracking-[-0.02em]">
+        VDSA <span className="font-serif text-[18px] font-normal italic tracking-normal">jobs</span>
+      </span>
     </Link>
   );
 }
@@ -623,12 +626,12 @@ function TopNav({ isActive, onNew, onPaste, feedCount, boardCount }: NavProps) {
               aria-current={active ? "page" : undefined}
               className={cx(
                 "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-                active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-nav-hover hover:text-fg",
+                active ? "bg-select text-select-fg" : "text-muted hover:bg-nav-hover hover:text-fg",
               )}
             >
               <Icon className="size-4" />
               {label}
-              {counts[href] ? <span className={cx("text-[11.5px] tabular-nums", active ? "text-accent-ink/70" : "text-subtle")}>{counts[href]}</span> : null}
+              {counts[href] ? <span className={cx("text-[11.5px] tabular-nums", active ? "text-select-fg/60" : "text-subtle")}>{counts[href]}</span> : null}
             </Link>
           );
         })}
@@ -646,7 +649,7 @@ function TopNav({ isActive, onNew, onPaste, feedCount, boardCount }: NavProps) {
         <button
           type="button"
           onClick={onNew}
-          className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[13px] font-medium text-accent-fg shadow-[0_1px_2px_rgba(16,24,40,0.08)] transition-colors hover:bg-accent-ink"
+          className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-fg shadow-primary transition-colors hover:bg-primary-hover"
         >
           <Plus className="size-4" />
           New job
