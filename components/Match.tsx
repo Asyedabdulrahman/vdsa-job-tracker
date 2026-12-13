@@ -105,7 +105,7 @@ export function MatchPanel({ match, postId, needsProfile }: { match: MatchBreakd
       </div>
 
       <Link
-        href={`/resume/tailor?post=${postId}`}
+        href={`/resume/tailor?for=${postId}`}
         className={cx(
           "mt-3.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors",
           weak ? "bg-primary text-primary-fg shadow-primary hover:bg-primary-hover" : "border border-line bg-surface-2/60 hover:bg-surface-2",

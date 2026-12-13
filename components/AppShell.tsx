@@ -75,6 +75,8 @@ interface AppContextValue {
   openImport: (text?: string) => void;
   move: (job: Job, status: Status, placement: Placement) => void;
   savePost: (post: FeedPost, status?: Status, placement?: Placement) => void;
+  /** Mark a feed post as applied (adding it to the board if needed) and record which resume was sent. */
+  applyWithResume: (post: FeedPost, docId: string) => Promise<void>;
   /** Show a feed post's full details, or the member's own copy if it's already on their board. */
   openPost: (post: FeedPost) => void;
   notify: (title: string, detail?: string, action?: ToastData["action"]) => void;
@@ -327,6 +329,38 @@ export function AppShell({ children }: { children: ReactNode }) {
     [createMany, storeMove, remove, notify, announce, openJob, fail],
   );
 
+  const applyWithResume = useCallback(
+    async (post: FeedPost, docId: string) => {
+      try {
+        const existing = latest.current.jobs.find((j) => j.source_post_id === post.id);
+        if (existing) {
+          let job = await update(existing.id, { resume_doc_id: docId });
+          if (job.status === "saved") job = await storeMove(job.id, "applied", "top");
+          if (!announce(existing, job)) notify(`Resume linked to ${post.company}`, "Your board card shows which resume you sent.");
+          return;
+        }
+        const [created] = await createMany([
+          {
+            company: post.company,
+            role: post.role,
+            location: post.location,
+            experience_required: post.experience_required,
+            salary_range: post.salary_range,
+            apply_link: post.apply_link,
+            jd: post.jd,
+            status: "applied",
+            source_post_id: post.id,
+            resume_doc_id: docId,
+          },
+        ]);
+        announce({ status: "saved", applied_on: "" }, created);
+      } catch (e) {
+        fail(e);
+      }
+    },
+    [update, storeMove, createMany, announce, notify, fail],
+  );
+
   // Keep the panels in step with the address: Back/Forward, and opening a bookmarked link.
   useEffect(() => {
     if (!dataReady) return;
@@ -433,6 +467,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     openImport,
     move,
     savePost,
+    applyWithResume,
     openPost,
     notify,
     fail,

@@ -225,3 +225,26 @@ body {
   background-image: linear-gradient(135deg, var(--accent-soft), var(--panel) 70%);
   background-size: auto;
 }
+
+/* Resume builder: the preview looks like a LaTeX resume, and printing gives just the page. */
+.resume-paper {
+  font-family: "Latin Modern Roman", "CMU Serif", "Times New Roman", Times, "Liberation Serif", serif;
+  font-size: clamp(10px, 1.55vw, 13.5px);
+  aspect-ratio: 8.5 / 11;
+  height: auto;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  .resume-paper { font-size: clamp(10px, 0.85vw, 13.5px); }
+}
+@media print {
+  @page { size: A4; margin: 12mm 14mm; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden; }
+  #resume-print, #resume-print * { visibility: visible; }
+  #resume-print {
+    position: absolute; inset: 0 auto auto 0;
+    width: 100%; max-width: none; aspect-ratio: auto;
+    padding: 0; box-shadow: none; font-size: 10.5pt;
+  }
+}

@@ -79,6 +79,16 @@ const HEADINGS: [SectionName, RegExp][] = [
 ];
 
 const BULLET = /^\s*(?:[•●▪◦‣∙·*–-]|\d+[.)])\s+/;
+
+/**
+ * PDFs often lose bullet symbols (they're drawn, not text), so a bullet can arrive as a plain line.
+ * A line reads as a bullet when it's a sentence: an action verb first, a full stop at the end, or long.
+ */
+const ACTION_VERB = /^(built|led|developed|designed|implemented|created|moved|deployed|reduced|improved|worked|wrote|managed|migrated|optimi[sz]ed|automated|owned|added|launched|shipped|integrated|mentored|increased|cut|delivered|refactored|set up|wrote|maintained|collaborated|contributed|achieved|won|solved|handled|analy[sz]ed|trained|tested|used|scaled|drove|introduced|architected|enabled|resolved|configured|engineered)\b/i;
+function looksLikeBullet(line: string): boolean {
+  if (DATE_RANGE.test(line)) return false;
+  return ACTION_VERB.test(line) || /[.!]$/.test(line) || line.length > 80;
+}
 const MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?";
 const DATE = `(?:${MONTH}\\s*'?\\d{2,4}|\\d{1,2}/\\d{2,4}|\\d{4})`;
 const DATE_RANGE = new RegExp(`(${DATE})\\s*(?:-|–|—|to)\\s*(${DATE}|present|current|now|till date|ongoing)`, "i");
@@ -155,6 +165,10 @@ function parseExperience(lines: string[]): ParsedExperience[] {
       cur.bullets.push(line.replace(BULLET, "").trim());
       continue;
     }
+    if (cur && cur.title && (cur.company || cur.dates) && looksLikeBullet(line)) {
+      cur.bullets.push(line);
+      continue;
+    }
     const range = line.match(DATE_RANGE);
     if (cur && cur.bullets.length > 0 && !range && line.length > 60) {
       // A wrapped bullet line.
@@ -193,6 +207,10 @@ function parseProjects(lines: string[]): ParsedProject[] {
       cur.bullets.push(line.replace(BULLET, "").trim());
       continue;
     }
+    if (cur && looksLikeBullet(line) && !line.includes("|")) {
+      cur.bullets.push(line);
+      continue;
+    }
     if (cur && cur.bullets.length > 0 && line.length > 60 && !line.includes("|")) {
       cur.bullets[cur.bullets.length - 1] += ` ${line}`;
       continue;
@@ -219,8 +237,11 @@ function parseEducation(lines: string[]): ParsedEducation[] {
       cur = { school: "", degree: "", dates: "", score: "" };
     }
     const text = line.replace(range?.[0] ?? "", "").trim();
-    if (isSchool && !cur.school) cur.school = text.split(/\s*[|,]\s*/)[0];
-    else if (!cur.degree) cur.degree = text;
+    if (isSchool && !cur.school) {
+      const [school, degree] = text.split(/\s*[|,—–]\s*/);
+      cur.school = school;
+      if (degree && !cur.degree && !/\b(cgpa|gpa)\b|%/i.test(degree)) cur.degree = degree;
+    } else if (!cur.degree) cur.degree = text;
     if (range && !cur.dates) cur.dates = range[0];
     if (score && !cur.score) cur.score = score[0].trim();
   }

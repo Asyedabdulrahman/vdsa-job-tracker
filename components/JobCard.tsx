@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Bell, Check, ChevronDown, MapPin } from "lucide-react";
+import { ArrowUpRight, Bell, Check, ChevronDown, FileText, MapPin } from "lucide-react";
+import Link from "next/link";
 import { memo, type DragEvent } from "react";
 import { formatShortDate } from "@/lib/date";
 import { isFollowUpDue, isSafeHttpUrl } from "@/lib/jobs";
@@ -106,6 +107,18 @@ export const JobCard = memo(function JobCard({ job, today, dragging, onOpen, onS
             <Chip>Follow up {formatShortDate(job.next_follow_up)}</Chip>
           ) : null}
           {job.applied_on && job.status !== "saved" && <Chip>Applied {formatShortDate(job.applied_on)}</Chip>}
+          {job.resume_doc_id && (
+            <Link
+              href={`/resume/${job.resume_doc_id}`}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              draggable={false}
+              title="Open the resume you sent"
+              className="inline-flex h-6 items-center gap-1 rounded-full bg-sky-50 px-2 text-[11.5px] font-medium text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
+            >
+              <FileText className="size-3" /> Resume sent
+            </Link>
+          )}
         </div>
 
         {/* Status pill: a native select for fast, accessible changes on phones. */}

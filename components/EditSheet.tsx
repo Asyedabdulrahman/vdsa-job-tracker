@@ -122,6 +122,18 @@ function EditForm({ target, onClose, onSave, onDelete }: Props & { target: EditT
             )}
             {text("applied_on", "Applied on", { type: "date" })}
             {text("next_follow_up", "Next follow-up", { type: "date" })}
+            {target.mode === "edit" && target.job.resume_doc_id ? (
+              <a href={`/resume/${target.job.resume_doc_id}`} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-[13px] hover:border-line-strong">
+                <span className="text-muted">Resume sent:</span> <span className="font-medium">open tailored resume</span>
+              </a>
+            ) : (
+              target.mode === "edit" &&
+              target.job.source_post_id && (
+                <a href={`/resume/tailor?for=${target.job.source_post_id}`} className="flex h-10 items-center gap-2 rounded-lg border border-dashed border-line-strong px-3 text-[13px] text-muted hover:text-fg">
+                  Tailor a resume for this job
+                </a>
+              )
+            )}
             {text("referral", "Referral", { placeholder: "Who referred you?" })}
             {text("expected_ctc", "Your expected CTC", { placeholder: "e.g. 22 LPA" })}
             <Field label="Notes">
