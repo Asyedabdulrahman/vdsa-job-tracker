@@ -7,7 +7,9 @@ import { FEED_RANGES, POST_DRAG_TYPE, inRange, matchesPost, timeAgo, type FeedPo
 import { isSafeHttpUrl } from "@/lib/jobs";
 import { STATUS_LABEL, type Job } from "@/lib/types";
 import { isNewPost } from "@/lib/useFeed";
+import type { MatchBreakdown } from "@/lib/match";
 import { useApp } from "./AppShell";
+import { MatchBadge } from "./Match";
 import { StatusDot, cx, inputClass } from "./ui";
 
 const subscribeMinute = (cb: () => void) => {
@@ -48,6 +50,7 @@ interface CardProps {
   post: FeedPost;
   saved: Job | undefined;
   isNew: boolean;
+  match?: MatchBreakdown;
   now: number;
   draggable?: boolean;
   onSave: (post: FeedPost) => void;
@@ -56,7 +59,7 @@ interface CardProps {
   onOpen: (post: FeedPost) => void;
 }
 
-export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, draggable, onSave, onOpenSaved, onOpen }: CardProps) {
+export const FeedCard = memo(function FeedCard({ post, saved, isNew, match, now, draggable, onSave, onOpenSaved, onOpen }: CardProps) {
   const canDrag = draggable && !saved;
   const meta = [post.location, post.experience_required, post.salary_range].filter(Boolean);
   const onDragStart = (e: DragEvent) => {
@@ -91,6 +94,7 @@ export const FeedCard = memo(function FeedCard({ post, saved, isNew, now, dragga
           </div>
           {post.role && <p className="line-clamp-2 text-[13px] leading-5 text-fg/80">{post.role}</p>}
         </div>
+        {match && <MatchBadge match={match} className="mt-0.5" />}
         {canDrag && <GripVertical aria-hidden className="mt-0.5 hidden size-4 shrink-0 text-line-strong group-hover:text-subtle md:block" />}
       </div>
 
@@ -170,7 +174,7 @@ export function FeedPanel({
   hideSaved?: boolean;
   className?: string;
 }) {
-  const { posts, savedFromFeed, seenBefore, savePost, openJob, openPost } = useApp();
+  const { posts, savedFromFeed, matches, seenBefore, savePost, openJob, openPost } = useApp();
   const now = useNow();
   const [range, setRange] = useState<FeedRange>("recent");
   const [query, setQuery] = useState("");
@@ -224,6 +228,7 @@ export function FeedPanel({
               post={post}
               saved={savedFromFeed.get(post.id)}
               isNew={isNewPost(post, seenBefore, new Date(now))}
+              match={matches.get(post.id)}
               now={now}
               draggable={draggable}
               onSave={savePost}

@@ -9,6 +9,7 @@ import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
 import { GoalCard, SavedList } from "./Goal";
 import { HomeFocus } from "./HomeLayouts";
+import { TopMatches } from "./ForYouView";
 import { useWide } from "@/lib/layout";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
@@ -62,6 +63,11 @@ export function HomeView() {
         <div>
           <ColumnTitle title="Your progress" />
           {progress && <GoalCard progress={progress} onGoalChange={setGoal} />}
+        </div>
+
+        <div>
+          <ColumnTitle title="For you" action={<Link href="/for-you">All matches</Link>} />
+          <TopMatches limit={3} />
         </div>
 
         <div>

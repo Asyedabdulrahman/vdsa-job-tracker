@@ -10,7 +10,8 @@ import { timeAgo, type FeedPost, type NewPost, type PostPatch } from "@/lib/feed
 import { celebration, goalProgress, REJECTION_NOTE, type GoalProgress } from "@/lib/goals";
 import { countsAsApplication } from "@/lib/jobs";
 import { CHROME } from "@/lib/layout";
-import { firstName, type Profile, type ProfilePatch } from "@/lib/profile";
+import { scoreMatch, extractRequirements, type MatchBreakdown } from "@/lib/match";
+import { firstName, matchProfileOf, type Profile, type ProfilePatch } from "@/lib/profile";
 import { LEGACY_IMPORTED_KEY, legacyJobs, type NewJob, type Placement } from "@/lib/store";
 import { THEMES, useTheme } from "@/lib/theme";
 import { STATUS_LABEL, type Job, type Status } from "@/lib/types";
@@ -60,6 +61,8 @@ interface AppContextValue {
   seenBefore: string | null;
   /** Feed post id → the member's job saved from it. */
   savedFromFeed: Map<string, Job>;
+  /** Feed post id → how well the member fits it (empty until the profile has skills or roles). */
+  matches: Map<string, MatchBreakdown>;
 
   query: string;
   setQuery: (q: string) => void;
@@ -189,6 +192,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         imported.current = false; // try again next visit
       });
   }, [dataReady, store, notify]);
+
+  const matches = useMemo(() => {
+    const map = new Map<string, MatchBreakdown>();
+    if (!profile || (profile.skills.length === 0 && profile.targetRoles.length === 0)) return map;
+    const mp = matchProfileOf(profile);
+    for (const p of feed.posts) map.set(p.id, scoreMatch(p.requirements ?? extractRequirements(p), mp));
+    return map;
+  }, [feed.posts, profile]);
 
   const savedFromFeed = useMemo(() => {
     const map = new Map<string, Job>();
@@ -411,6 +422,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     posts: feed.posts,
     seenBefore: feed.seenBefore,
     savedFromFeed,
+    matches,
     query,
     setQuery,
     tab,
@@ -492,6 +504,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <PostDetailSheet
           post={viewingPost}
+          match={viewingPost ? (matches.get(viewingPost.id) ?? null) : null}
           onClose={closePanel}
           onSave={(post, status) => {
             closePanel();

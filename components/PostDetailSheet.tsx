@@ -4,7 +4,9 @@ import { ArrowUpRight, Check, Kanban, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { timeAgo, type FeedPost } from "@/lib/feed";
 import { isSafeHttpUrl, linkHost } from "@/lib/jobs";
+import type { MatchBreakdown } from "@/lib/match";
 import type { Status } from "@/lib/types";
+import { MatchPanel } from "./Match";
 import { Button, Sheet, cx } from "./ui";
 
 /**
@@ -13,21 +15,23 @@ import { Button, Sheet, cx } from "./ui";
  */
 export function PostDetailSheet({
   post,
+  match,
   onClose,
   onSave,
 }: {
   post: FeedPost | null;
+  match: MatchBreakdown | null;
   onClose: () => void;
   onSave: (post: FeedPost, status: Status) => void;
 }) {
   return (
     <Sheet flush wide open={!!post} onClose={onClose} title={post?.company ?? ""} subtitle={post?.role || undefined}>
-      {post && <Details post={post} onClose={onClose} onSave={onSave} />}
+      {post && <Details post={post} match={match} onClose={onClose} onSave={onSave} />}
     </Sheet>
   );
 }
 
-function Details({ post, onClose, onSave }: { post: FeedPost; onClose: () => void; onSave: (post: FeedPost, status: Status) => void }) {
+function Details({ post, match, onClose, onSave }: { post: FeedPost; match: MatchBreakdown | null; onClose: () => void; onSave: (post: FeedPost, status: Status) => void }) {
   const link = isSafeHttpUrl(post.apply_link);
   const posted = `${timeAgo(post.posted_at)} · ${new Date(post.posted_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`;
 
@@ -74,10 +78,12 @@ function Details({ post, onClose, onSave }: { post: FeedPost; onClose: () => voi
           </Section>
         </div>
 
-        {/* Right: the Application panel, waiting for the member to start tracking. */}
+        {/* Right: how well the member fits, then the Application panel waiting for them to start tracking. */}
+        <div className="flex min-w-0 flex-col gap-4">
+        <MatchPanel match={match} postId={post.id} />
         <div
           className={cx(
-            "flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-surface-2/50 p-6 text-center",
+            "flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-line-strong bg-surface-2/50 p-6 text-center",
             "bg-[radial-gradient(var(--line-strong)_1px,transparent_1px)] bg-[size:14px_14px]",
           )}
         >
@@ -100,6 +106,7 @@ function Details({ post, onClose, onSave }: { post: FeedPost; onClose: () => voi
               </Button>
             </div>
           </div>
+        </div>
         </div>
       </div>
 

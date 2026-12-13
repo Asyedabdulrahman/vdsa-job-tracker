@@ -6,6 +6,7 @@
  * swaps in a server-backed repository (Neon Postgres) with the same methods.
  */
 import { announce, api, onRemoteChange } from "./api";
+import type { PostRequirements } from "./match";
 import type { PostFields } from "./types";
 
 export interface FeedPost extends PostFields {
@@ -16,6 +17,8 @@ export interface FeedPost extends PostFields {
   posted_by: string;
   /** ISO timestamp when an admin deleted it, "" while live. Deleted posts leave the feed. */
   deleted_at: string;
+  /** What the post asks for (skills, experience, location), read by the server. */
+  requirements?: PostRequirements | null;
 }
 
 export type NewPost = Partial<PostFields> & { company: string; jd?: string };

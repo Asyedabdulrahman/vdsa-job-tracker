@@ -13,6 +13,7 @@ import { isFollowUpDue } from "@/lib/jobs";
 import type { Job, Status } from "@/lib/types";
 import { useApp } from "./AppShell";
 import { FeedPanel } from "./Feed";
+import { TopMatches } from "./ForYouView";
 import { GoalPicker, GoalRing, SavedList } from "./Goal";
 import { SAMPLE_POSTS } from "./ImportSheet";
 import { JobCard } from "./JobCard";
@@ -60,7 +61,7 @@ function EmptySaved({ hasJobs }: { hasJobs: boolean }) {
 // ---------------------------------------------------------------------------
 // Layout C: one focused column
 
-type FocusTab = "new" | "saved" | "followups";
+type FocusTab = "foryou" | "new" | "saved" | "followups";
 
 function Hero({ greeting, progress, onGoalChange }: { greeting: string; progress: GoalProgress; onGoalChange: (g: number) => void }) {
   const { done, goal, sprint, today, dailyTarget, streak } = progress;
@@ -129,8 +130,11 @@ function Hero({ greeting, progress, onGoalChange }: { greeting: string; progress
 
 export function HomeFocus({ greeting }: { greeting: string }) {
   const { jobs, today, progress, setGoal, saved, due, newCount, move, openJob, onStatusChange } = useHomeData();
-  const [tab, setTab] = useState<FocusTab>("new");
+  const { matches, savedFromFeed } = useApp();
+  const [tab, setTab] = useState<FocusTab>("foryou");
+  const strong = useMemo(() => [...matches].filter(([id, m]) => m.score >= 60 && !savedFromFeed.has(id)).length, [matches, savedFromFeed]);
   const tabs: { id: FocusTab; label: string; count: number }[] = [
+    { id: "foryou", label: "For you", count: strong },
     { id: "new", label: "New jobs", count: newCount },
     { id: "saved", label: "Saved · apply next", count: saved.length },
     { id: "followups", label: "Follow-ups", count: due.length },
@@ -166,14 +170,15 @@ export function HomeFocus({ greeting }: { greeting: string }) {
             </button>
           ))}
         </div>
-        {tab === "new" && (
-          <Link href="/feed" className="flex items-center gap-1 text-[12.5px] font-medium text-muted hover:text-fg">
-            All posts <ArrowRight className="size-3.5" />
+        {(tab === "new" || tab === "foryou") && (
+          <Link href={tab === "foryou" ? "/for-you" : "/feed"} className="flex items-center gap-1 text-[12.5px] font-medium text-muted hover:text-fg">
+            {tab === "foryou" ? "All matches" : "All posts"} <ArrowRight className="size-3.5" />
           </Link>
         )}
       </div>
 
       <div role="tabpanel" className="mt-4">
+        {tab === "foryou" && <TopMatches grid />}
         {tab === "new" && <FeedPanel hideSaved grid />}
         {tab === "saved" &&
           (saved.length > 0 ? (

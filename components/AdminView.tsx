@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Pencil, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { inRange, matchesPost, timeAgo, type FeedPost, type FeedRange } from "@/lib/feed";
 import { isSafeHttpUrl } from "@/lib/jobs";
@@ -8,6 +8,7 @@ import type { NewJob } from "@/lib/store";
 import { useApp } from "./AppShell";
 import { FeedFilters, useNow } from "./Feed";
 import { ImportSheet } from "./ImportSheet";
+import { MatchesSheet } from "./MatchesSheet";
 import { PostSheet } from "./PostSheet";
 import { Button, cx, inputClass } from "./ui";
 
@@ -16,6 +17,7 @@ export function AdminView() {
   const now = useNow();
   const [posting, setPosting] = useState(false);
   const [editing, setEditing] = useState<FeedPost | null>(null);
+  const [matching, setMatching] = useState<FeedPost | null>(null);
   const [range, setRange] = useState<FeedRange>("recent");
   const [query, setQuery] = useState("");
 
@@ -98,7 +100,7 @@ export function AdminView() {
         </div>
       ) : (
         <div className="mt-3 overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_176px] gap-3 border-b border-line bg-surface-2/60 px-3.5 py-2 text-[11.5px] font-medium text-muted md:grid">
+          <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_240px] gap-3 border-b border-line bg-surface-2/60 px-3.5 py-2 text-[11.5px] font-medium text-muted md:grid">
             <span>Job</span>
             <span>Location</span>
             <span>Posted</span>
@@ -106,12 +108,13 @@ export function AdminView() {
           </div>
           <ul className="divide-y divide-line">
             {visible.map((post) => (
-              <PostRow key={post.id} post={post} now={now} onEdit={() => setEditing(post)} onDelete={() => void deletePost(post)} />
+              <PostRow key={post.id} post={post} now={now} onEdit={() => setEditing(post)} onMatches={() => setMatching(post)} onDelete={() => void deletePost(post)} />
             ))}
           </ul>
         </div>
       )}
 
+      <MatchesSheet post={matching} onClose={() => setMatching(null)} />
       <ImportSheet mode="feed" open={posting} existing={posts} onClose={() => setPosting(false)} onAdd={(items) => void publish(items)} />
       <PostSheet
         post={editing}
@@ -125,7 +128,7 @@ export function AdminView() {
   );
 }
 
-function PostRow({ post, now, onEdit, onDelete }: { post: FeedPost; now: number; onEdit: () => void; onDelete: () => void }) {
+function PostRow({ post, now, onEdit, onMatches, onDelete }: { post: FeedPost; now: number; onEdit: () => void; onMatches: () => void; onDelete: () => void }) {
   const [confirm, setConfirm] = useState(false);
   useEffect(() => {
     if (!confirm) return;
@@ -135,7 +138,7 @@ function PostRow({ post, now, onEdit, onDelete }: { post: FeedPost; now: number;
   const posted = now ? timeAgo(post.posted_at, new Date(now)) : "";
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3.5 py-2.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_176px]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3.5 py-2.5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_110px_240px]">
       <div className="min-w-0">
         <p className="flex items-center gap-1 text-[13.5px] font-semibold">
           <span className="truncate">{post.company}</span>
@@ -162,6 +165,10 @@ function PostRow({ post, now, onEdit, onDelete }: { post: FeedPost; now: number;
       <span className="hidden truncate text-[12.5px] text-muted md:block">{post.location || "—"}</span>
       <span className="hidden text-[12.5px] tabular-nums text-muted md:block">{posted}</span>
       <div className="flex items-center justify-end gap-1">
+        <Button size="sm" variant="ghost" onClick={onMatches} aria-label={`Best-fit members for ${post.company}`} title="Best-fit members">
+          <Users className="size-3.5" />
+          <span className="hidden lg:inline">Fits</span>
+        </Button>
         <Button size="sm" variant="ghost" onClick={onEdit} aria-label={`Edit ${post.company}`}>
           <Pencil className="size-3.5" />
           <span className="hidden sm:inline">Edit</span>

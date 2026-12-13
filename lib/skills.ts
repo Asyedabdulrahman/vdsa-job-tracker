@@ -156,7 +156,7 @@ export const SKILLS: SkillDef[] = [
   { name: "Jira", category: "tool" },
   { name: "Postman", category: "tool" },
   { name: "Figma", category: "tool" },
-  { name: "Agile", category: "soft", aliases: ["scrum", "kanban"] },
+  { name: "Agile", category: "soft", aliases: ["scrum"] },
   { name: "Communication", category: "soft", aliases: ["communication skills"] },
 ];
 
