@@ -4,9 +4,9 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 export const LAYOUTS = [
+  { id: "focus", label: "Focus", hint: "Top navigation, focused Home (default)" },
+  { id: "topbar", label: "Dashboard", hint: "Top navigation, dashboard tiles" },
   { id: "sidebar", label: "Sidebar", hint: "Side menu, two-column Home" },
-  { id: "topbar", label: "Top bar", hint: "Top navigation, dashboard tiles" },
-  { id: "dock", label: "Dock", hint: "Floating dock, focused Home" },
 ] as const;
 
 export type LayoutId = (typeof LAYOUTS)[number]["id"];
@@ -14,7 +14,7 @@ export const LAYOUT_KEY = "vdsa-job-tracker:layout:v1";
 const listeners = new Set<() => void>();
 
 export const parseLayout = (raw: string | null): LayoutId =>
-  LAYOUTS.some((l) => l.id === raw) ? (raw as LayoutId) : "sidebar";
+  raw === "dock" ? "focus" : LAYOUTS.some((l) => l.id === raw) ? (raw as LayoutId) : "focus";
 
 function read(): string | null {
   try {
@@ -51,7 +51,7 @@ export function useLayout() {
 export const CHROME: Record<LayoutId, string> = {
   sidebar: "calc(1rem + 2px)",
   topbar: "calc(3.5rem + 0.5rem + 2px)",
-  dock: "calc(0.5rem + 5.5rem + 2px)",
+  focus: "calc(3.5rem + 0.5rem + 2px)",
 };
 
 const subscribeWide = (cb: () => void) => {

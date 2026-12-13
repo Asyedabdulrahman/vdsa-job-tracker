@@ -2,7 +2,9 @@
 
 Phase 1 is UI only. Data lives in `localStorage` behind `lib/store.ts`.
 
-> **v6 (current):** three desktop layouts, picked under Appearance (sidebar footer, or the palette button in the top bar / dock): **A Sidebar** (side menu, two-column Home), **B Top bar** (pill navigation, dashboard tiles: progress, pipeline, last 7 days, new jobs, saved, follow-ups), **C Dock** (floating bottom dock with hover labels, focused Home with a hero progress banner and tabs). Phones keep the stacked Home and bottom tab bar in all three. Pages size themselves with `--chrome` (see `lib/layout.ts`).
+> **v6.1 (current):** the default layout is **Focus**: the top bar (pill navigation) with the focused Home (hero progress banner, then tabs). The floating dock was removed. Dashboard and Sidebar stay available under Appearance; a stored "dock" choice maps to Focus.
+
+> **v6:** three desktop layouts, picked under Appearance (sidebar footer, or the palette button in the top bar / dock): **A Sidebar** (side menu, two-column Home), **B Top bar** (pill navigation, dashboard tiles: progress, pipeline, last 7 days, new jobs, saved, follow-ups), **C Dock** (floating bottom dock with hover labels, focused Home with a hero progress banner and tabs). Phones keep the stacked Home and bottom tab bar in all three. Pages size themselves with `--chrome` (see `lib/layout.ts`).
 
 > **v5.1:** theme switcher in the sidebar (dots on phones) to compare looks: Indigo (saved default), Ocean, Teal, Copper. Themes only swap CSS variables in `app/globals.css`; the choice is remembered per device (`vdsa-job-tracker:theme:v1`) and applied before first paint.
 

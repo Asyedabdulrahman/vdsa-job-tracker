@@ -42,7 +42,7 @@ export function HomeView() {
   const wide = useWide();
 
   if (wide && layout === "topbar") return <HomeBento greeting={greeting} />;
-  if (wide && layout === "dock") return <HomeFocus greeting={greeting} />;
+  if (wide && layout === "focus") return <HomeFocus greeting={greeting} />;
 
   return (
     // Desktop: two columns that scroll on their own, inside the panel. Phone: one stacked page.

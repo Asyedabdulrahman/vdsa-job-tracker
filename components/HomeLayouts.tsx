@@ -2,8 +2,8 @@
 
 /**
  * Alternative Home layouts for laptop screens (phones always use the stacked Home).
- *  - HomeBento (Top bar layout): a dashboard of tiles.
- *  - HomeFocus (Dock layout): one centred column with a hero progress banner and tabs.
+ *  - HomeBento (Dashboard layout): a dashboard of tiles.
+ *  - HomeFocus (Focus layout, the default): one centred column with a hero progress banner and tabs.
  */
 import { ArrowRight, CalendarCheck, Check, ClipboardPaste, Flame, Plus } from "lucide-react";
 import Link from "next/link";
