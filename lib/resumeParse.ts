@@ -154,6 +154,16 @@ export function yearsFromRanges(entries: { dates: string; title: string }[], now
   return Math.round((months / 12) * 10) / 10;
 }
 
+function isContinuation(prevBullet: string | undefined, line: string): boolean {
+  if (!prevBullet) return false;
+  if (DATE_RANGE.test(line) || BULLET.test(line)) return false;
+  // Previous line didn't end a sentence (e.g. ended with comma, word, hyphen)
+  if (!/[.!?]$/.test(prevBullet.trim())) return true;
+  // Line starts lowercase or with punctuation/unit fragment
+  if (/^[a-z0-9(]/.test(line)) return true;
+  return false;
+}
+
 function parseExperience(lines: string[]): ParsedExperience[] {
   const out: ParsedExperience[] = [];
   let cur: ParsedExperience | null = null;
@@ -163,6 +173,11 @@ function parseExperience(lines: string[]): ParsedExperience[] {
     if (BULLET.test(line)) {
       if (!cur) cur = { title: "", company: "", location: "", dates: "", bullets: [] };
       cur.bullets.push(line.replace(BULLET, "").trim());
+      continue;
+    }
+    const prevBullet = cur?.bullets[cur.bullets.length - 1];
+    if (cur && isContinuation(prevBullet, line)) {
+      cur.bullets[cur.bullets.length - 1] = `${prevBullet} ${line}`;
       continue;
     }
     if (cur && cur.title && (cur.company || cur.dates) && looksLikeBullet(line)) {
@@ -205,6 +220,11 @@ function parseProjects(lines: string[]): ParsedProject[] {
     if (!line) continue;
     if (BULLET.test(line) && cur) {
       cur.bullets.push(line.replace(BULLET, "").trim());
+      continue;
+    }
+    const prevBullet = cur?.bullets[cur.bullets.length - 1];
+    if (cur && isContinuation(prevBullet, line) && !line.includes("|")) {
+      cur.bullets[cur.bullets.length - 1] = `${prevBullet} ${line}`;
       continue;
     }
     if (cur && looksLikeBullet(line) && !line.includes("|")) {

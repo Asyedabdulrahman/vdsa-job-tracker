@@ -10,7 +10,7 @@ import { normalize, type Clock } from "../jobOps";
 import { STATUSES, type Job, type Status } from "../types";
 import { getDb, type DB } from "./db";
 import { isIsoDay } from "./http";
-import { events, jobs, type JobRow } from "./schema";
+import { events, jobs, posts, resumeDocs, type JobRow } from "./schema";
 
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 
@@ -96,7 +96,24 @@ export async function changeBoard<T>(memberId: string, fn: (current: Job[]) => {
     if (removed.length) await tx.delete(jobs).where(and(eq(jobs.memberId, memberId), inArray(jobs.id, removed)));
 
     const inserts = after.filter((j) => !old.has(j.id));
-    if (inserts.length) await tx.insert(jobs).values(inserts.map((j) => jobToRow(j, memberId)));
+    if (inserts.length) {
+      const candidatePostIds = [...new Set(inserts.map((j) => j.source_post_id).filter(isUuid))];
+      const existingPosts = candidatePostIds.length
+        ? new Set((await tx.select({ id: posts.id }).from(posts).where(inArray(posts.id, candidatePostIds))).map((p) => p.id))
+        : new Set<string>();
+      const candidateDocIds = [...new Set(inserts.map((j) => j.resume_doc_id).filter(isUuid))];
+      const existingDocs = candidateDocIds.length
+        ? new Set((await tx.select({ id: resumeDocs.id }).from(resumeDocs).where(inArray(resumeDocs.id, candidateDocIds))).map((d) => d.id))
+        : new Set<string>();
+      await tx.insert(jobs).values(
+        inserts.map((j) => {
+          const row = jobToRow(j, memberId);
+          if (row.sourcePostId && !existingPosts.has(row.sourcePostId)) row.sourcePostId = null;
+          if (row.resumeDocId && !existingDocs.has(row.resumeDocId)) row.resumeDocId = null;
+          return row;
+        }),
+      );
+    }
 
     const applied: Job[] = inserts.filter((j) => j.applied_on && j.status !== "saved");
     for (const j of after) {

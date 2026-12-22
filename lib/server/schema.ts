@@ -20,6 +20,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { CompileDiagnostic, SyncTexMap, VersionManifest } from "../latex/types";
 import type { PostRequirements } from "../match";
 import type { ParsedResume } from "../resumeParse";
 import type { ResumeDoc } from "../resumeDoc";
@@ -147,7 +148,7 @@ export const resumeFiles = pgTable("resume_files", {
   data: bytea("data").notNull(),
 });
 
-/** Resume builder documents: one base resume plus versions tailored to a job. */
+/** Resume builder documents / Overleaf-style LaTeX projects. */
 export const resumeDocs = pgTable(
   "resume_docs",
   {
@@ -159,11 +160,97 @@ export const resumeDocs = pgTable(
     isBase: boolean("is_base").notNull().default(false),
     /** The feed post this version was tailored for. */
     postId: uuid("post_id").references(() => posts.id, { onDelete: "set null" }),
+    /** Legacy structured resume JSON (kept for backward compatibility & lazy main.tex seeding). */
     content: jsonb("content").$type<ResumeDoc>().notNull(),
+    /** "latex" | "structured" */
+    mode: text("mode").notNull().default("latex"),
+    /** "tectonic" | "xelatex" | "pdflatex" */
+    compiler: text("compiler").notNull().default("tectonic"),
+    mainFilePath: text("main_file_path").notNull().default("main.tex"),
+    autoCompile: boolean("auto_compile").notNull().default(true),
+    /** Monotonic integer revision bumped on every file/meta mutation. */
+    currentRev: integer("current_rev").notNull().default(1),
+    lastCompileId: uuid("last_compile_id"),
     createdAt: created(),
     updatedAt: updated(),
   },
   (t) => [index("resume_docs_member_idx").on(t.memberId)],
+);
+
+/** Project file tree nodes (folders & editable text or binary asset files). */
+export const resumeProjectFiles = pgTable(
+  "resume_project_files",
+  {
+    id: id(),
+    docId: uuid("doc_id")
+      .notNull()
+      .references(() => resumeDocs.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    /** "file" | "folder" */
+    kind: text("kind").notNull().default("file"),
+    mimeType: text("mime_type").notNull().default("text/x-tex"),
+    textContent: text("text_content"),
+    isBinary: boolean("is_binary").notNull().default(false),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    rev: integer("rev").notNull().default(1),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("resume_project_files_doc_path_key").on(t.docId, t.path),
+    index("resume_project_files_doc_idx").on(t.docId),
+  ],
+);
+
+/** Binary asset bytes kept apart so listing the file tree never loads blobs. */
+export const resumeProjectBlobs = pgTable("resume_project_blobs", {
+  fileId: uuid("file_id")
+    .primaryKey()
+    .references(() => resumeProjectFiles.id, { onDelete: "cascade" }),
+  data: bytea("data").notNull(),
+});
+
+/** Compile runs, diagnostics, SyncTeX mapping & cached PDF output. */
+export const resumeCompiles = pgTable(
+  "resume_compiles",
+  {
+    id: id(),
+    docId: uuid("doc_id")
+      .notNull()
+      .references(() => resumeDocs.id, { onDelete: "cascade" }),
+    sourceRev: integer("source_rev").notNull(),
+    compiler: text("compiler").notNull().default("tectonic"),
+    /** "queued" | "running" | "succeeded" | "failed" | "cancelled" */
+    status: text("status").notNull().default("queued"),
+    durationMs: integer("duration_ms"),
+    errorCount: integer("error_count").notNull().default(0),
+    warningCount: integer("warning_count").notNull().default(0),
+    diagnostics: jsonb("diagnostics").$type<CompileDiagnostic[]>().notNull().default(sql`'[]'::jsonb`),
+    log: text("log").notNull().default(""),
+    synctex: jsonb("synctex").$type<SyncTexMap | null>(),
+    pdfData: bytea("pdf_data"),
+    pdfSizeBytes: integer("pdf_size_bytes"),
+    createdAt: created(),
+  },
+  (t) => [index("resume_compiles_doc_created_idx").on(t.docId, t.createdAt)],
+);
+
+/** Immutable version history snapshots for the History panel. */
+export const resumeVersions = pgTable(
+  "resume_versions",
+  {
+    id: id(),
+    docId: uuid("doc_id")
+      .notNull()
+      .references(() => resumeDocs.id, { onDelete: "cascade" }),
+    label: text("label").notNull().default(""),
+    /** "manual" | "auto" | "pre_restore" | "import" */
+    reason: text("reason").notNull().default("auto"),
+    sourceRev: integer("source_rev").notNull(),
+    manifest: jsonb("manifest").$type<VersionManifest>().notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("resume_versions_doc_created_idx").on(t.docId, t.createdAt)],
 );
 
 // ---------------------------------------------------------------------------

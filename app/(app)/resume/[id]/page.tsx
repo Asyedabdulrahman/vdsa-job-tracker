@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Ready } from "@/components/AppShell";
-import { ResumeBuilder } from "@/components/ResumeBuilder";
+import { ResumeIDE } from "@/components/ide/ResumeIDE";
 
-export const metadata: Metadata = { title: "Resume builder · VDSA Job Tracker" };
+export const metadata: Metadata = { title: "Resume IDE · VDSA Job Tracker" };
 
 export default function ResumeBuilderPage() {
   return (
     <Ready>
       <Suspense>
-        <ResumeBuilder />
+        <ResumeIDE />
       </Suspense>
     </Ready>
   );
